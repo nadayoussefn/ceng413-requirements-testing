@@ -1,5 +1,12 @@
 
+
 FROM python:3.12.12-slim
+
+# Install available operating-system security updates
+RUN apt-get update && \
+    apt-get upgrade -y && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
@@ -15,3 +22,4 @@ USER appuser
 EXPOSE 8080
 
 CMD ["python", "app.py"]
+
