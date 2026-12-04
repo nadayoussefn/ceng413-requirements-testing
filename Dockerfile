@@ -16,10 +16,11 @@ WORKDIR /app
 
 COPY requirements.txt .
 
-# Upgrade pip and setuptools
-RUN python -m pip install --no-cache-dir --upgrade pip setuptools && \
-    python -m pip install --no-cache-dir "setuptools>=83.0.0" && \
-    python -m pip install --no-cache-dir -r requirements.txt
+# Upgrade pip and install Python dependencies
+RUN python -m pip install --no-cache-dir --upgrade pip && \
+    python -m pip install --no-cache-dir -r requirements.txt && \
+    python -m pip install --no-cache-dir --upgrade "setuptools>=83.0.0" && \
+    python -c "import setuptools; print('setuptools:', setuptools.__version__)"
 
 COPY . .
 
@@ -29,6 +30,5 @@ USER appuser
 EXPOSE 8080
 
 CMD ["gunicorn", "--bind", "0.0.0.0:8080", "app:app"]
-
 
 
