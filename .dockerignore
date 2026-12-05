@@ -1,0 +1,21 @@
+# Secrets: never copy into the image
+.env
+.env.*
+.env.local
+
+# Version control and VibeHub agent files
+.git
+.gitignore
+.vibehub/
+
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Editor / OS clutter
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
