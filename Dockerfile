@@ -1,4 +1,3 @@
-
 FROM python:3.12.12-slim
 
 # Update operating system packages and OpenSSL.
@@ -24,11 +23,14 @@ WORKDIR /app
 
 COPY requirements.txt .
 
-# Upgrade pip and install Python dependencies
+# Install Python dependencies, then remove pip: pip bundles an old
+# setuptools 70.3.0 (CVE-2025-47273, CVE-2026-59890) and is not needed at runtime.
 RUN python -m pip install --no-cache-dir --upgrade pip && \
     python -m pip install --no-cache-dir -r requirements.txt && \
     python -m pip install --no-cache-dir --upgrade "setuptools>=83.0.0" && \
-    python -c "import setuptools; print('setuptools:', setuptools.__version__)"
+    python -c "import setuptools; print('setuptools:', setuptools.__version__)" && \
+    python -m pip uninstall -y pip && \
+    python -c "import flask, gunicorn; print('runtime OK')"
 
 COPY . .
 
