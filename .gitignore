@@ -149,9 +149,10 @@ activemq-data/
 # SageMath parsed files
 *.sage.py
 
-# Environments
-.env
-.envrc
+# Environments and secrets
+# .env* blocks .env, .env.local, .env.local. (any spelling), .envrc, ...
+.env*
+!.env.example
 .venv
 env/
 venv/
@@ -221,5 +222,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
-# VibeHub agent credentials
+# VibeHub agent credentials (also covered by .env* above)
 .env.local
+.env.local.
