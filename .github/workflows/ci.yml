@@ -1,0 +1,42 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Lint
+        run: bash pipeline.sh lint
+      - name: Test
+        run: bash pipeline.sh test
+      - name: SAST
+        run: bash pipeline.sh sast
+      - name: Secret scan
+        run: bash pipeline.sh secrets
+      - name: Dependency scan
+        run: bash pipeline.sh deps
+      - name: Dockerfile rules
+        run: bash pipeline.sh docker
+      - name: SBOM
+        run: pip-audit -r requirements.txt -f cyclonedx-json -o sbom.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom.json
+  build:
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t devtrack:${{ github.sha }} .
