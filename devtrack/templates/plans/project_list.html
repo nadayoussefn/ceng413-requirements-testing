@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Projects{% endblock %}
+{% block content %}
+<h1>{{ "Archived projects" if show_archived else "Projects" }}</h1>
+<p>
+  <a class="button" href="{{ url_for('plans.project_new') }}">+ New project</a>
+  {% if show_archived %}<a href="{{ url_for('plans.project_list') }}">Show active projects</a>
+  {% else %}<a href="{{ url_for('plans.project_list', archived=1) }}">Show archived projects</a>{% endif %}
+</p>
+{% if projects %}
+<table>
+  <tr><th>Name</th><th>Epics</th><th>Description</th></tr>
+  {% for p in projects %}
+  <tr><td><a href="{{ url_for('plans.project_detail', project_id=p.id) }}">{{ p.name }}</a></td>
+      <td>{{ p.epics|length }}</td><td>{{ p.description }}</td></tr>
+  {% endfor %}
+</table>
+{% else %}<p class="empty">No projects yet.</p>{% endif %}
+{% endblock %}

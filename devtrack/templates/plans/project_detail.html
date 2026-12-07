@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ project.name }}{% endblock %}
+{% block content %}
+<h1>{{ project.name }} {% if project.archived %}<span class="tag">Archived</span>{% endif %}</h1>
+<p>{{ project.description }}</p>
+<p>
+  <a href="{{ url_for('plans.requirement_list', project_id=project.id) }}">All requirements</a>
+  {% if not project.archived %}
+  · <a href="{{ url_for('plans.project_edit', project_id=project.id) }}">Edit project</a>
+  <form class="inline" method="post" action="{{ url_for('plans.project_archive', project_id=project.id) }}">
+    <button type="submit" class="secondary">Archive</button></form>
+  {% else %}
+  <form class="inline" method="post" action="{{ url_for('plans.project_restore', project_id=project.id) }}">
+    <button type="submit">Restore</button></form>
+  {% endif %}
+</p>
+
+<h2>Epics</h2>
+{% for epic in project.epics %}
+<section class="card">
+  <h3><span class="prio prio-{{ epic.priority|lower }}">{{ epic.priority }}</span> {{ epic.title }}
+    {% if not project.archived %}<a class="small" href="{{ url_for('plans.epic_edit', epic_id=epic.id) }}">edit</a>{% endif %}</h3>
+  <p>{{ epic.description }}</p>
+  <ul>{% for r in epic.requirements %}
+    <li><a href="{{ url_for('plans.requirement_detail', requirement_id=r.id) }}">{{ r.code }}</a> {{ r.title }}</li>
+  {% else %}<li class="empty">No requirements yet.</li>{% endfor %}</ul>
+  {% if not project.archived %}<a href="{{ url_for('plans.requirement_new', epic_id=epic.id) }}">+ Add requirement</a>{% endif %}
+</section>
+{% else %}<p class="empty">No epics yet.</p>{% endfor %}
+
+{% if not project.archived %}
+<h2>Add an epic</h2>
+<form method="post" action="{{ url_for('plans.epic_new', project_id=project.id) }}">
+  <label>Title <input name="title" maxlength="200" required></label>
+  <label>Description <textarea name="description" rows="2"></textarea></label>
+  <label>Priority <select name="priority">{% for p in priorities %}
+    <option {% if p == 'Medium' %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></label>
+  <button type="submit">Add epic</button>
+</form>
+{% endif %}
+{% endblock %}

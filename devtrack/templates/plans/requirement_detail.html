@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ requirement.code }}{% endblock %}
+{% block content %}
+{% set project = requirement.epic.project %}
+<p><a href="{{ url_for('plans.project_detail', project_id=project.id) }}">{{ project.name }}</a>
+   › {{ requirement.epic.title }}</p>
+<h1>{{ requirement.code }} · {{ requirement.title }}</h1>
+<p>{{ requirement.description }}</p>
+<h2>Acceptance criteria</h2>
+<ul>{% for line in requirement.acceptance_criteria.splitlines() if line.strip() %}<li>{{ line }}</li>{% endfor %}</ul>
+{% if not project.archived %}<p><a href="{{ url_for('plans.requirement_edit', requirement_id=requirement.id) }}">Edit requirement</a></p>{% endif %}
+
+<h2>Linked tests</h2>
+{% if requirement.test_cases %}
+<ul>{% for t in requirement.test_cases %}<li>TC-{{ t.id }} {{ t.title }}</li>{% endfor %}</ul>
+{% else %}<p class="empty">No tests are linked to this requirement yet.</p>{% endif %}
+{% endblock %}

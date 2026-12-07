@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit " ~ requirement.code if requirement else "New requirement" }}{% endblock %}
+{% block content %}
+<h1>{{ "Edit " ~ requirement.code if requirement else "New requirement" }}</h1>
+<p>Epic: <strong>{{ epic.title }}</strong> ({{ epic.priority }})</p>
+<form method="post">
+  <label>Title <input name="title" maxlength="200" required value="{{ form.get('title', '') }}"></label>
+  <label>Description <textarea name="description" rows="3">{{ form.get('description', '') }}</textarea></label>
+  <label>Acceptance criteria <textarea name="acceptance_criteria" rows="4" required
+    placeholder="One line per criterion">{{ form.get('acceptance_criteria', '') }}</textarea></label>
+  <button type="submit">Save</button>
+  <a href="{{ url_for('plans.requirement_detail', requirement_id=requirement.id) if requirement else url_for('plans.project_detail', project_id=epic.project_id) }}">Cancel</a>
+</form>
+{% endblock %}

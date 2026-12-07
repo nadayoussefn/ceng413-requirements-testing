@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit project" if project else "New project" }}{% endblock %}
+{% block content %}
+<h1>{{ "Edit project" if project else "New project" }}</h1>
+<form method="post">
+  <label>Name <input name="name" maxlength="120" required value="{{ form.get('name', '') }}"></label>
+  <label>Description <textarea name="description" rows="4">{{ form.get('description', '') }}</textarea></label>
+  <button type="submit">Save</button>
+  <a href="{{ url_for('plans.project_detail', project_id=project.id) if project else url_for('plans.project_list') }}">Cancel</a>
+</form>
+{% endblock %}

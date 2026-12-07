@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Edit epic{% endblock %}
+{% block content %}
+<h1>Edit epic</h1>
+<form method="post">
+  <label>Title <input name="title" maxlength="200" required value="{{ form.get('title', '') }}"></label>
+  <label>Description <textarea name="description" rows="3">{{ form.get('description', '') }}</textarea></label>
+  <label>Priority <select name="priority">{% for p in priorities %}
+    <option {% if p == form.get('priority') %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></label>
+  <button type="submit">Save</button>
+  <a href="{{ url_for('plans.project_detail', project_id=epic.project_id) }}">Cancel</a>
+</form>
+{% endblock %}

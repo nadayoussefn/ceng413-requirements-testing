@@ -1,36 +1,9 @@
+"""Entry point. Gunicorn runs `app:app` (see Dockerfile)."""
+import os
 
-from flask import Flask, jsonify
+from devtrack import create_app
 
-app = Flask(__name__)
-
-
-@app.route("/")
-def home():
-    return jsonify({
-        "message": "DevTrack application is running!"
-    })
-
-
-@app.route("/healthz")
-def health():
-    return jsonify({
-        "status": "healthy"
-    }), 200
-
-
-@app.route("/readyz")
-def ready():
-    return jsonify({
-        "status": "ready"
-    }), 200
-
-
-@app.route("/health")
-def health_check():
-    return jsonify({
-        "status": "healthy"
-    }), 200
-
+app = create_app()
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=8080)
+    app.run(host="127.0.0.1", port=int(os.environ.get("PORT", "8080")))
