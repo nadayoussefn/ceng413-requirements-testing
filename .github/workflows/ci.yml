@@ -8,9 +8,13 @@ jobs:
   quality:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref_name }}
+      # Our repo uses SHA-256 commit ids, which actions/checkout cannot fetch,
+      # so we clone with plain git (it detects the format by itself).
+      - name: Get the code
+        env:
+          TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: git clone --depth=1 --branch "$BRANCH" "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" .
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -39,8 +43,12 @@ jobs:
     needs: quality
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref_name }}
+      # Our repo uses SHA-256 commit ids, which actions/checkout cannot fetch,
+      # so we clone with plain git (it detects the format by itself).
+      - name: Get the code
+        env:
+          TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: git clone --depth=1 --branch "$BRANCH" "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" .
       - name: Build image
         run: docker build -t devtrack:${{ github.sha }} .
