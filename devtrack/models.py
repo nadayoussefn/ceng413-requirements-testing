@@ -86,3 +86,29 @@ class TestCase(db.Model):
     requirements = db.relationship(
         "Requirement", secondary=requirement_test_case, back_populates="test_cases"
     )
+
+sprint_requirement = db.Table(
+    "sprint_requirement",
+    db.Column("sprint_id", db.ForeignKey("sprint.id"), primary_key=True),
+    db.Column("requirement_id", db.ForeignKey("requirement.id"), primary_key=True),
+)
+
+SPRINT_STATES = ("Planned", "Active", "Completed")
+
+
+class Sprint(db.Model):
+    """FR-14 to FR-17: sprint management."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    project_id = db.Column(db.Integer, db.ForeignKey("project.id"), nullable=False)
+    name = db.Column(db.String(120), nullable=False)
+    start_date = db.Column(db.Date, nullable=False)
+    end_date = db.Column(db.Date, nullable=False)
+    state = db.Column(db.String(20), nullable=False, default="Planned")
+
+    project = db.relationship("Project", backref="sprints")
+    requirements = db.relationship(
+        "Requirement",
+        secondary=sprint_requirement,
+        backref="sprints",
+    )
