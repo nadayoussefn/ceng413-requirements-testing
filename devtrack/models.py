@@ -73,16 +73,125 @@ class Requirement(db.Model):
         """A readable id like REQ-7."""
         return f"REQ-{self.id}"
 
+    @property
+    def test_status(self):
+        """FR-19 (Member 2): status worked out from the linked tests. Never stored."""
+        return requirement_status(self.test_cases)
+
+
+# ---------- Member 2 (Tests): FR-09..13 and FR-18..20 ----------
+
+TEST_RESULTS = ("Passed", "Failed", "Blocked")
+NOT_RUN = "Not Run"
+
+
+def requirement_status(test_cases):
+    """FR-19: one status for a requirement, from the latest result of each linked test.
+
+    No tests -> Not Covered; any Failed -> Failed; any Blocked -> Blocked;
+    all Passed -> Passed; some Passed -> In Progress; none run yet -> Not Run.
+    """
+    statuses = [t.status for t in test_cases]
+    if not statuses:
+        return "Not Covered"
+    if "Failed" in statuses:
+        return "Failed"
+    if "Blocked" in statuses:
+        return "Blocked"
+    if all(s == "Passed" for s in statuses):
+        return "Passed"
+    if "Passed" in statuses:
+        return "In Progress"
+    return NOT_RUN
+
 
 class TestCase(db.Model):
-    """Placeholder owned by Member 2: add steps, runs and results here."""
+    """FR-09: a test case in a project, with ordered steps and a run history."""
 
     __tablename__ = "test_case"
     __test__ = False  # tell pytest this is not a test class
 
     id = db.Column(db.Integer, primary_key=True)
+    # Nullable only because rows made before FR-09 have no project. New ones always do.
+    project_id = db.Column(db.ForeignKey("project.id"), nullable=True)
     title = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text, default="")
+    preconditions = db.Column(db.Text, default="")
+    created_at = db.Column(db.DateTime(timezone=True), default=_now)
 
+    project = db.relationship("Project")
     requirements = db.relationship(
         "Requirement", secondary=requirement_test_case, back_populates="test_cases"
     )
+    steps = db.relationship(
+        "TestStep", back_populates="test_case", order_by="TestStep.position",
+        cascade="all, delete-orphan"
+    )
+    runs = db.relationship(
+        "TestRun", back_populates="test_case", order_by="TestRun.id.desc()",
+        cascade="all, delete-orphan"
+    )
+
+    @property
+    def code(self):
+        """A readable id like TC-3."""
+        return f"TC-{self.id}"
+
+    @property
+    def latest_run(self):
+        return self.runs[0] if self.runs else None
+
+    @property
+    def status(self):
+        """FR-18: the result of the latest run, or Not Run. Never stored."""
+        return self.latest_run.result if self.latest_run else NOT_RUN
+
+
+class TestStep(db.Model):
+    """FR-11: one numbered step of a test case."""
+
+    __test__ = False
+
+    id = db.Column(db.Integer, primary_key=True)
+    test_case_id = db.Column(db.ForeignKey("test_case.id"), nullable=False)
+    position = db.Column(db.Integer, nullable=False)
+    action = db.Column(db.Text, nullable=False)
+    expected_result = db.Column(db.Text, default="")
+
+    test_case = db.relationship("TestCase", back_populates="steps")
+
+
+class TestRun(db.Model):
+    """FR-13 and FR-20: one execution of a test case. Runs are kept as history."""
+
+    __test__ = False
+
+    id = db.Column(db.Integer, primary_key=True)
+    test_case_id = db.Column(db.ForeignKey("test_case.id"), nullable=False)
+    result = db.Column(db.String(10), nullable=False)
+    executed_by = db.Column(db.String(120), default="")
+    notes = db.Column(db.Text, default="")
+    executed_at = db.Column(db.DateTime(timezone=True), default=_now)
+
+    test_case = db.relationship("TestCase", back_populates="runs")
+    step_results = db.relationship(
+        "TestRunStep", back_populates="run", order_by="TestRunStep.position",
+        cascade="all, delete-orphan"
+    )
+
+
+class TestRunStep(db.Model):
+    """FR-13: the result of one step in a run. Keeps a copy of the step text, so
+    editing the test later does not change the history."""
+
+    __test__ = False
+
+    id = db.Column(db.Integer, primary_key=True)
+    run_id = db.Column(db.ForeignKey("test_run.id"), nullable=False)
+    position = db.Column(db.Integer, nullable=False)
+    action = db.Column(db.Text, nullable=False)
+    expected_result = db.Column(db.Text, default="")
+    result = db.Column(db.String(10), nullable=False)
+    actual_result = db.Column(db.Text, default="")
+
+    run = db.relationship("TestRun", back_populates="step_results")
