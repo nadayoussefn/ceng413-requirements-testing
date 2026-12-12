@@ -41,6 +41,19 @@ def make_epic(client, app):
 
 
 @pytest.fixture
+def make_test_case(client):
+    """Member 2: create a test case (with optional steps) and return its id."""
+    def _make(project_id, title="Try a fourth borrow", steps=()):
+        resp = client.post(f"/projects/{project_id}/tests/new", data={"title": title})
+        assert resp.status_code == 302
+        test_id = int(resp.headers["Location"].rstrip("/").split("/")[-1])
+        for action in steps:
+            client.post(f"/tests/{test_id}/steps", data={"action": action, "expected_result": "ok"})
+        return test_id
+    return _make
+
+
+@pytest.fixture
 def make_requirement(client):
     def _make(epic_id, title="Borrow max 3 books", criteria="Fourth borrow is refused"):
         resp = client.post(f"/epics/{epic_id}/requirements/new",

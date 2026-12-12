@@ -5,6 +5,7 @@
 <p>{{ project.description }}</p>
 <p>
   <a href="{{ url_for('plans.requirement_list', project_id=project.id) }}">All requirements</a>
+  · <a href="{{ url_for('testing.test_list', project_id=project.id) }}">Test cases</a>
   {% if not project.archived %}
   · <a href="{{ url_for('plans.project_edit', project_id=project.id) }}">Edit project</a>
   <form class="inline" method="post" action="{{ url_for('plans.project_archive', project_id=project.id) }}">

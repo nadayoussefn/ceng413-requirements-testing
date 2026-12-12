@@ -33,10 +33,11 @@ def create_app(config=None):
 
     db.init_app(app)
 
-    from . import health, plans
+    from . import health, plans, testing
 
     app.register_blueprint(health.bp)
     app.register_blueprint(plans.bp)
+    app.register_blueprint(testing.bp)
 
     @app.route("/")
     def home():
@@ -44,7 +45,9 @@ def create_app(config=None):
 
     with app.app_context():
         from . import models  # noqa: F401  (registers the tables)
+        from .schema import add_missing_columns
 
         db.create_all()
+        add_missing_columns(db.engine)
 
     return app

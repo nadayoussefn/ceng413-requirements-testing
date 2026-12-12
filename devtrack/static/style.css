@@ -18,3 +18,9 @@ button.secondary { background: #6b7280; }
 .tag { font-size: .8rem; background: #6b7280; color: #fff; padding: .1rem .4rem; border-radius: 4px; }
 .prio { font-size: .75rem; padding: .1rem .4rem; border-radius: 4px; color: #fff; }
 .prio-high { background: #b42318; } .prio-medium { background: #b54708; } .prio-low { background: #4b5563; }
+/* Member 2: test and requirement status badges (FR-18, FR-19) */
+.status { font-size: .75rem; font-weight: 600; padding: .1rem .45rem; border-radius: 4px; color: #fff; background: #6b7280; vertical-align: middle; }
+.status-passed { background: #067647; } .status-failed { background: #b42318; } .status-blocked { background: #b54708; }
+.status-in-progress { background: #1f5fa8; } .status-not-run, .status-not-covered { background: #6b7280; }
+button.danger { background: #b42318; }
+td.actions { white-space: nowrap; } td.actions button { padding: .2rem .5rem; }

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Edit step {{ step.position }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('testing.test_detail', test_id=step.test_case_id) }}">{{ step.test_case.code }} · {{ step.test_case.title }}</a></p>
+<h1>Edit step {{ step.position }}</h1>
+<form method="post">
+  <label>Action <input name="action" maxlength="2000" required value="{{ form.get('action', '') }}"></label>
+  <label>Expected result <input name="expected_result" maxlength="2000" value="{{ form.get('expected_result', '') }}"></label>
+  <button type="submit">Save</button>
+  <a href="{{ url_for('testing.test_detail', test_id=step.test_case_id) }}">Cancel</a>
+</form>
+{% endblock %}

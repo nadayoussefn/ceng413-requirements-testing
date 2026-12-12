@@ -10,8 +10,9 @@
 <ul>{% for line in requirement.acceptance_criteria.splitlines() if line.strip() %}<li>{{ line }}</li>{% endfor %}</ul>
 {% if not project.archived %}<p><a href="{{ url_for('plans.requirement_edit', requirement_id=requirement.id) }}">Edit requirement</a></p>{% endif %}
 
-<h2>Linked tests</h2>
+{% from "testing/_status.html" import badge %}
+<h2>Linked tests {{ badge(requirement.test_status) }}</h2>
 {% if requirement.test_cases %}
-<ul>{% for t in requirement.test_cases %}<li>TC-{{ t.id }} {{ t.title }}</li>{% endfor %}</ul>
+<ul>{% for t in requirement.test_cases %}<li><a href="{{ url_for('testing.test_detail', test_id=t.id) }}">TC-{{ t.id }}</a> {{ t.title }} {{ badge(t.status) }}</li>{% endfor %}</ul>
 {% else %}<p class="empty">No tests are linked to this requirement yet.</p>{% endif %}
 {% endblock %}
