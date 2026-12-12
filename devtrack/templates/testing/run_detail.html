@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "testing/_status.html" import badge %}
+{% block title %}Run {{ run.id }} · {{ test.code }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('testing.test_detail', test_id=test.id) }}">{{ test.code }} · {{ test.title }}</a></p>
+<h1>Run {{ run.id }} {{ badge(run.result) }}</h1>
+<p>{{ run.executed_at.strftime('%Y-%m-%d %H:%M') }}{% if run.executed_by %} · Tester: {{ run.executed_by }}{% endif %}</p>
+{% if run.notes %}<p>{{ run.notes }}</p>{% endif %}
+{% if run.step_results %}
+<table>
+  <tr><th>#</th><th>Action</th><th>Expected</th><th>Result</th><th>Actual result</th></tr>
+  {% for s in run.step_results %}
+  <tr><td>{{ s.position }}</td><td>{{ s.action }}</td><td>{{ s.expected_result }}</td>
+      <td>{{ badge(s.result) }}</td><td>{{ s.actual_result }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% endblock %}

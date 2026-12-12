@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit " ~ test.code if test else "New test case" }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('testing.test_list', project_id=project.id) }}">{{ project.name }} · Test cases</a></p>
+<h1>{{ "Edit " ~ test.code if test else "New test case" }}</h1>
+<form method="post">
+  <label>Title <input name="title" maxlength="200" required value="{{ form.get('title', '') }}"></label>
+  <label>Description <textarea name="description" rows="3">{{ form.get('description', '') }}</textarea></label>
+  <label>Preconditions <textarea name="preconditions" rows="2"
+    placeholder="What must be true before the test starts">{{ form.get('preconditions', '') }}</textarea></label>
+  <button type="submit">Save</button>
+  <a href="{{ url_for('testing.test_detail', test_id=test.id) if test else url_for('testing.test_list', project_id=project.id) }}">Cancel</a>
+</form>
+{% endblock %}

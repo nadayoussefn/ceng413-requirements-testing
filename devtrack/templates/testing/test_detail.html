@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "testing/_status.html" import badge %}
+{% block title %}{{ test.code }}{% endblock %}
+{% block content %}
+{% set editable = not project.archived %}
+<p><a href="{{ url_for('plans.project_detail', project_id=project.id) }}">{{ project.name }}</a>
+   › <a href="{{ url_for('testing.test_list', project_id=project.id) }}">Test cases</a></p>
+<h1>{{ test.code }} · {{ test.title }} {{ badge(test.status) }}</h1>
+{% if test.description %}<p>{{ test.description }}</p>{% endif %}
+{% if test.preconditions %}<p><strong>Preconditions:</strong> {{ test.preconditions }}</p>{% endif %}
+{% if editable %}
+<p>
+  <a class="button" href="{{ url_for('testing.test_run', test_id=test.id) }}">Run test</a>
+  <a href="{{ url_for('testing.test_edit', test_id=test.id) }}">Edit</a>
+  <form class="inline" method="post" action="{{ url_for('testing.test_copy', test_id=test.id) }}">
+    <button type="submit" class="secondary">Copy</button></form>
+  <form class="inline" method="post" action="{{ url_for('testing.test_delete', test_id=test.id) }}">
+    <button type="submit" class="danger">Delete</button></form>
+</p>
+{% endif %}
+
+<h2>Steps</h2>
+{% if test.steps %}
+<table>
+  <tr><th>#</th><th>Action</th><th>Expected result</th>{% if editable %}<th></th>{% endif %}</tr>
+  {% for s in test.steps %}
+  <tr><td>{{ s.position }}</td><td>{{ s.action }}</td><td>{{ s.expected_result }}</td>
+    {% if editable %}<td class="actions">
+      {% if not loop.first %}<form class="inline" method="post" action="{{ url_for('testing.step_move', step_id=s.id) }}">
+        <input type="hidden" name="direction" value="up"><button type="submit" class="secondary" title="Move up">↑</button></form>{% endif %}
+      {% if not loop.last %}<form class="inline" method="post" action="{{ url_for('testing.step_move', step_id=s.id) }}">
+        <input type="hidden" name="direction" value="down"><button type="submit" class="secondary" title="Move down">↓</button></form>{% endif %}
+      <a class="small" href="{{ url_for('testing.step_edit', step_id=s.id) }}">edit</a>
+      <form class="inline" method="post" action="{{ url_for('testing.step_delete', step_id=s.id) }}">
+        <button type="submit" class="secondary">delete</button></form>
+    </td>{% endif %}</tr>
+  {% endfor %}
+</table>
+{% else %}<p class="empty">No steps yet.</p>{% endif %}
+{% if editable %}
+<form method="post" action="{{ url_for('testing.step_add', test_id=test.id) }}">
+  <label>Action <input name="action" maxlength="2000" required></label>
+  <label>Expected result <input name="expected_result" maxlength="2000"></label>
+  <button type="submit">Add step</button>
+</form>
+{% endif %}
+
+<h2>Requirements covered</h2>
+{% if test.requirements %}
+<ul>{% for r in test.requirements %}
+  <li><a href="{{ url_for('plans.requirement_detail', requirement_id=r.id) }}">{{ r.code }}</a> {{ r.title }}
+    {{ badge(r.test_status) }}
+    {% if editable %}<form class="inline" method="post" action="{{ url_for('testing.link_remove', test_id=test.id, requirement_id=r.id) }}">
+      <button type="submit" class="secondary">unlink</button></form>{% endif %}</li>
+{% endfor %}</ul>
+{% else %}<p class="empty">This test is not linked to any requirement yet.</p>{% endif %}
+{% if editable and linkable %}
+<form method="post" action="{{ url_for('testing.link_add', test_id=test.id) }}" class="filters">
+  <select name="requirement_id">{% for r in linkable %}
+    <option value="{{ r.id }}">{{ r.code }} {{ r.title }}</option>{% endfor %}</select>
+  <button type="submit">Link requirement</button>
+</form>
+{% endif %}
+
+<h2>Execution history</h2>
+{% if test.runs %}
+<table>
+  <tr><th>Run</th><th>Date</th><th>Result</th><th>Tester</th><th>Notes</th></tr>
+  {% for run in test.runs %}
+  <tr><td><a href="{{ url_for('testing.run_detail', run_id=run.id) }}">Run {{ run.id }}</a></td>
+      <td>{{ run.executed_at.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ badge(run.result) }}</td>
+      <td>{{ run.executed_by }}</td><td>{{ run.notes }}</td></tr>
+  {% endfor %}
+</table>
+{% else %}<p class="empty">This test has not been run yet.</p>{% endif %}
+{% endblock %}

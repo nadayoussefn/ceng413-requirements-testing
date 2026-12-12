@@ -1,20 +1,29 @@
 FROM python:3.12.12-slim
 
-# Update operating system packages and OpenSSL.
+# Update operating system packages, OpenSSL and glibc.
 # Fails the build if OpenSSL is older than 3.5.10-1~deb13u1
-# (fixes CVE-2026-107494 and CVE-2026-124709).
+# (fixes CVE-2026-107494 and CVE-2026-124709), or if glibc
+# (libc6, libc-bin) is older than 2.41-12+deb13u6 (fixes CVE-2026-136270).
 RUN apt-get update && \
     apt-get upgrade -y && \
     apt-get install -y --only-upgrade \
         openssl \
         libssl3t64 \
-        openssl-provider-legacy && \
+        openssl-provider-legacy \
+        libc6 \
+        libc-bin && \
     for pkg in openssl libssl3t64 openssl-provider-legacy; do \
         v="$(dpkg-query -W -f='${Version}' "$pkg" 2>/dev/null)"; \
         if [ -z "$v" ]; then echo "$pkg: not installed"; continue; fi; \
         echo "$pkg: $v"; \
         dpkg --compare-versions "$v" ge "3.5.10-1~deb13u1" || \
             { echo "ERROR: $pkg $v is older than 3.5.10-1~deb13u1"; exit 1; }; \
+    done && \
+    for pkg in libc6 libc-bin; do \
+        v="$(dpkg-query -W -f='${Version}' "$pkg")"; \
+        echo "$pkg: $v"; \
+        dpkg --compare-versions "$v" ge "2.41-12+deb13u6" || \
+            { echo "ERROR: $pkg $v is older than 2.41-12+deb13u6"; exit 1; }; \
     done && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
