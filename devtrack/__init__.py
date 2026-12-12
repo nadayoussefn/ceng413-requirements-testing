@@ -1,4 +1,5 @@
 """DevTrack: tracks requirements, sprints and tests."""
+"""DevTrack: tracks requirements, sprints and tests."""
 import os
 import secrets
 
@@ -15,6 +16,12 @@ def database_url():
     """
     url = os.environ.get("DATABASE_URL", "").strip()
     if not url:
+        if os.environ.get("KUBERNETES_SERVICE_HOST"):
+            # On VibeHub (Kubernetes) a local file would be lost on every
+            # restart, so refuse to start instead of losing data quietly.
+            raise RuntimeError(
+                "DATABASE_URL is not set. Link the PostgreSQL component to this service in VibeHub."
+            )
         return "sqlite:///devtrack-local.db"
     if url.startswith("postgres://"):
         url = "postgresql://" + url[len("postgres://"):]
