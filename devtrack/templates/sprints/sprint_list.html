@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Sprints{% endblock %}
+
+{% block content %}
+<h1>Sprints</h1>
+<p>Project: {{ project.name }}</p>
+
+{% if not project.archived %}
+    <p>
+        <a href="{{ url_for('sprints.sprint_new', project_id=project.id) }}">New sprint</a>
+    </p>
+{% endif %}
+
+{% if sprints %}
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Start date</th>
+            <th>End date</th>
+            <th>State</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for sprint in sprints %}
+        <tr>
+            <td><a href="{{ url_for('sprints.sprint_detail', sprint_id=sprint.id) }}">{{ sprint.name }}</a></td>
+            <td>{{ sprint.start_date }}</td>
+            <td>{{ sprint.end_date }}</td>
+            <td>{{ sprint.state }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+    <p>No sprints yet.</p>
+{% endif %}
+
+<p>
+    <a href="{{ url_for('plans.project_detail', project_id=project.id) }}">Back to project</a>
+</p>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}{{ sprint.name }}{% endblock %}
+{% from "testing/_status.html" import badge %}
+{% block content %}
+<h1>{{ sprint.name }}</h1>
+
+<p>Project: {{ project.name }}</p>
+<p>Start date: {{ sprint.start_date }}</p>
+<p>End date: {{ sprint.end_date }}</p>
+<p>State: {{ sprint.state }}</p>
+
+{% if not project.archived %}
+<form method="post" action="{{ url_for('sprints.sprint_change_state', sprint_id=sprint.id) }}">
+    <label for="state">Change state</label>
+    <div style="display: flex; align-items: center; gap: 10px;">
+        <select id="state" name="state" style="width: auto; margin: 0;">
+            {% for state in sprint_states %}
+            <option value="{{ state }}" {% if state == sprint.state %}selected{% endif %}>
+                {{ state }}
+            </option>
+            {% endfor %}
+        </select>
+        <button type="submit">Update state</button>
+    </div>
+</form>
+{% endif %}
+
+<h2>Assigned requirements</h2>
+
+{% if sprint.requirements %}
+<table>
+    <thead>
+        <tr>
+            <th>Code</th>
+            <th>Title</th>
+            <th>Test status</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for requirement in sprint.requirements %}
+        <tr>
+            <td>{{ requirement.code }}</td>
+            <td>{{ requirement.title }}</td>
+            <td>{{ badge(requirement.test_status) }}</td>
+            <td>
+                {% if not project.archived %}
+                <form class="inline" method="post" action="{{ url_for('sprints.sprint_remove_requirement', sprint_id=sprint.id, requirement_id=requirement.id) }}">
+                    <button type="submit" class="secondary">Remove</button>
+                </form>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>No requirements assigned yet.</p>
+{% endif %}
+
+<h2>Available requirements</h2>
+
+{% if available_requirements %}
+<ul>
+    {% for requirement in available_requirements %}
+    <li>
+        {{ requirement.code }} - {{ requirement.title }}
+        {% if not project.archived %}
+        <form class="inline" method="post" action="{{ url_for('sprints.sprint_assign_requirement', sprint_id=sprint.id, requirement_id=requirement.id) }}">
+            <button type="submit">Assign</button>
+        </form>
+        {% endif %}
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<p>No available requirements.</p>
+{% endif %}
+
+<p>
+    <a href="{{ url_for('sprints.sprint_list', project_id=project.id) }}">Back to sprints</a>
+</p>
+
+{% endblock %}
