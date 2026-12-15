@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}New sprint{% endblock %}
+
+{% block content %}
+<h1>New sprint</h1>
+<p>Project: {{ project.name }}</p>
+
+<form method="post">
+    <label>Name
+        <input name="name" maxlength="120" required
+               value="{{ form.get('name', '') }}">
+    </label>
+
+    <label>Start date
+        <input type="date" name="start_date" required
+               value="{{ form.get('start_date', '') }}">
+    </label>
+
+    <label>End date
+        <input type="date" name="end_date" required
+               value="{{ form.get('end_date', '') }}">
+    </label>
+
+    <button type="submit">Save</button>
+    <a href="{{ url_for('sprints.sprint_list', project_id=project.id) }}">Cancel</a>
+</form>
+{% endblock %}
