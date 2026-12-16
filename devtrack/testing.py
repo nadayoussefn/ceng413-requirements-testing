@@ -20,6 +20,7 @@ from .models import (
     TestRunStep,
     TestStep,
 )
+from .notify import notify_test_failed
 from .plans import _get_or_404, _not_archived, _text
 
 bp = Blueprint("testing", __name__)
@@ -312,6 +313,8 @@ def test_run(test_id):
                   step_results=step_results)
     db.session.add(run)
     db.session.commit()
+    if overall == "Failed":
+        notify_test_failed(run)  # Member 1: n8n -> Google Sheet + team email
     flash(f"Run recorded: {test.code} {overall}.")
     return redirect(url_for("testing.run_detail", run_id=run.id))
 
