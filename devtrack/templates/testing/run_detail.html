@@ -15,4 +15,22 @@
   {% endfor %}
 </table>
 {% endif %}
+
+<h2>Evidence</h2>
+{% if run.attachments %}
+<ul class="evidence">{% for a in run.attachments %}
+  <li>{% if a.is_image %}<a href="{{ url_for('evidence.evidence_file', attachment_id=a.id) }}"><img src="{{ url_for('evidence.evidence_file', attachment_id=a.id) }}" alt="{{ a.filename }}" class="evidence-thumb"></a><br>{% endif %}
+    <a href="{{ url_for('evidence.evidence_file', attachment_id=a.id) }}">{{ a.filename }}</a>
+    <span class="small">{{ a.size_text }} · {{ a.uploaded_by }} · {{ a.created_at.strftime('%Y-%m-%d %H:%M') }}</span></li>
+{% endfor %}</ul>
+{% else %}<p class="empty">No evidence attached yet.</p>{% endif %}
+{% if g.project_role in ('PM', 'QA') and not project.archived %}
+  {% if evidence_storage_ready %}
+<form method="post" action="{{ url_for('evidence.evidence_upload', run_id=run.id) }}" enctype="multipart/form-data">
+  <label>Attach a screenshot or file (PNG, JPEG, GIF, WebP, PDF, TXT, LOG; at most {{ evidence_max_mb }} MB)
+    <input type="file" name="file" required accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.log"></label>
+  <button type="submit">Upload evidence</button>
+</form>
+  {% else %}<p class="empty">File storage is not set up, so evidence cannot be uploaded yet.</p>{% endif %}
+{% endif %}
 {% endblock %}
