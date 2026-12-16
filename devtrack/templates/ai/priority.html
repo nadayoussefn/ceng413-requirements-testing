@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}AI priority · {{ epic.title }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('plans.project_detail', project_id=epic.project_id) }}">{{ epic.project.name }}</a></p>
+<h1>AI priority suggestion</h1>
+{% if priority %}
+<section class="card ai-card">
+  <p>Epic: <strong>{{ epic.title }}</strong> (now <span class="prio prio-{{ epic.priority|lower }}">{{ epic.priority }}</span>)</p>
+  <p>The AI suggests: <span class="prio prio-{{ priority|lower }}">{{ priority }}</span></p>
+  <p class="ai-reason">{{ reason }}</p>
+  <p class="small">Written by AI. Check it before you accept.</p>
+</section>
+<form class="inline" method="post" action="{{ url_for('ai.epic_priority_accept', epic_id=epic.id) }}">
+  <input type="hidden" name="priority" value="{{ priority }}">
+  <button type="submit">Accept: set to {{ priority }}</button></form>
+{% endif %}
+<a class="button secondary" href="{{ url_for('plans.project_detail', project_id=epic.project_id) }}">Reject</a>
+{% endblock %}
