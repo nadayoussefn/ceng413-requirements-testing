@@ -35,14 +35,21 @@ def create_app(config=None):
     app.config["SQLALCHEMY_DATABASE_URI"] = database_url()
     app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True}
     app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+    # Session cookie: not readable by JavaScript, not sent with forms from other sites,
+    # and only over https when running on VibeHub (Kubernetes).
+    app.config["SESSION_COOKIE_HTTPONLY"] = True
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+    app.config["SESSION_COOKIE_SECURE"] = bool(os.environ.get("KUBERNETES_SERVICE_HOST"))
     if config:
         app.config.update(config)
 
     db.init_app(app)
 
-    from . import dashboard, health, plans, sprints, testing
+    from . import access, auth, dashboard, health, plans, sprints, testing
 
     app.register_blueprint(health.bp)
+    app.register_blueprint(auth.bp)  # login check runs first
+    app.register_blueprint(access.bp)  # then the project role check
     app.register_blueprint(plans.bp)
     app.register_blueprint(testing.bp)
     app.register_blueprint(sprints.bp)
@@ -58,5 +65,8 @@ def create_app(config=None):
 
         db.create_all()
         add_missing_columns(db.engine)
+        from .demo import seed_demo_accounts
+
+        seed_demo_accounts()  # only when DEMO_PASSWORD is set
 
     return app

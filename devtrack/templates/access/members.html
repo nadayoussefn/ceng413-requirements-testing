@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Members · {{ project.name }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('plans.project_detail', project_id=project.id) }}">{{ project.name }}</a></p>
+<h1>Members</h1>
+<table>
+  <tr><th>User</th><th>Role</th>{% if g.project_role == 'PM' %}<th></th>{% endif %}</tr>
+  {% for m in members %}
+  <tr><td>{{ m.user.username }}</td>
+    <td>{% if g.project_role == 'PM' %}
+      <form class="inline" method="post" action="{{ url_for('access.member_role', project_id=project.id, user_id=m.user_id) }}">
+        <select name="role" aria-label="Role of {{ m.user.username }}">{% for r in roles %}<option value="{{ r }}" {% if r == m.role %}selected{% endif %}>{{ role_names[r] }}</option>{% endfor %}</select>
+        <button type="submit" class="secondary">Save</button></form>
+      {% else %}{{ m.role_name }}{% endif %}</td>
+    {% if g.project_role == 'PM' %}<td class="actions">
+      <form class="inline" method="post" action="{{ url_for('access.member_remove', project_id=project.id, user_id=m.user_id) }}">
+        <button type="submit" class="secondary">Remove</button></form></td>{% endif %}</tr>
+  {% endfor %}
+</table>
+{% if g.project_role == 'PM' %}
+<h2>Add a member</h2>
+<form method="post" action="{{ url_for('access.member_add', project_id=project.id) }}" class="filters">
+  <input name="username" maxlength="40" required placeholder="Their username (they must sign up first)" aria-label="Username">
+  <select name="role" aria-label="Role">{% for r in roles if r != 'PM' %}<option value="{{ r }}">{{ role_names[r] }}</option>{% endfor %}<option value="PM">{{ role_names['PM'] }}</option></select>
+  <button type="submit">Add member</button>
+</form>
+{% endif %}
+<h2>Who can do what</h2>
+<table>
+  <tr><th>Action</th><th>PM</th><th>BA</th><th>QA</th></tr>
+  <tr><td>View every page and the dashboard</td><td>yes</td><td>yes</td><td>yes</td></tr>
+  <tr><td>Edit or archive the project, add members</td><td>yes</td><td>no</td><td>no</td></tr>
+  <tr><td>Create and edit epics</td><td>yes</td><td>no</td><td>no</td></tr>
+  <tr><td>Create and edit requirements and acceptance criteria</td><td>yes</td><td>yes</td><td>no</td></tr>
+  <tr><td>Create and edit test cases and steps, link them</td><td>yes</td><td>no</td><td>yes</td></tr>
+  <tr><td>Run tests and set results</td><td>yes</td><td>no</td><td>yes</td></tr>
+  <tr><td>Create sprints, add or remove requirements, change state</td><td>yes</td><td>no</td><td>no</td></tr>
+</table>
+{% endblock %}

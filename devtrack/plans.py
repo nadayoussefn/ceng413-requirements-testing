@@ -1,8 +1,8 @@
 """Member 1 (Plans): projects, epics and requirements. FR-01 to FR-08."""
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 from .db import db
-from .models import PRIORITIES, Epic, Project, Requirement
+from .models import PRIORITIES, Epic, Project, ProjectMember, Requirement
 
 bp = Blueprint("plans", __name__)
 
@@ -46,6 +46,8 @@ def project_list():
     show_archived = request.args.get("archived") == "1"
     projects = (
         db.session.query(Project)
+        .join(ProjectMember)
+        .filter(ProjectMember.user_id == g.user.id)  # only projects you are a member of
         .filter(Project.archived.is_(show_archived))
         .order_by(Project.id)
         .all()
@@ -65,6 +67,7 @@ def project_new():
                                    form=request.form), 400
         project = Project(name=name, description=description)
         db.session.add(project)
+        db.session.add(ProjectMember(project=project, user=g.user, role="PM"))  # creator is PM
         db.session.commit()
         flash("Project created.")
         return redirect(url_for("plans.project_detail", project_id=project.id))

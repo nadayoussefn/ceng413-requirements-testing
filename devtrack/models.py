@@ -222,3 +222,44 @@ class Sprint(db.Model):
         secondary=sprint_requirement,
         backref="sprints",
     )
+
+
+# ---------- Member 1 (bonus): login and a role per project ----------
+
+ROLES = ("PM", "BA", "QA")
+ROLE_NAMES = {"PM": "Manager / PM", "BA": "Business analyst", "QA": "QA analyst"}
+
+
+class User(db.Model):
+    """A person who can log in. Only a hash of the password is stored, never the password."""
+
+    __tablename__ = "app_user"  # "user" is a reserved word in PostgreSQL
+
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(40), unique=True, nullable=False)
+    password_hash = db.Column(db.String(255), nullable=False)
+    failed_logins = db.Column(db.Integer, nullable=False, default=0)
+    locked_until = db.Column(db.DateTime(timezone=True), nullable=True)
+    created_at = db.Column(db.DateTime(timezone=True), default=_now)
+
+    memberships = db.relationship("ProjectMember", back_populates="user",
+                                  cascade="all, delete-orphan")
+
+
+class ProjectMember(db.Model):
+    """A user's role (PM, BA or QA) in one project. One role per user per project."""
+
+    __tablename__ = "project_member"
+    __table_args__ = (db.UniqueConstraint("project_id", "user_id"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    project_id = db.Column(db.ForeignKey("project.id"), nullable=False)
+    user_id = db.Column(db.ForeignKey("app_user.id"), nullable=False)
+    role = db.Column(db.String(2), nullable=False)
+
+    project = db.relationship("Project", backref=db.backref("members", cascade="all, delete-orphan"))
+    user = db.relationship("User", back_populates="memberships")
+
+    @property
+    def role_name(self):
+        return ROLE_NAMES[self.role]
