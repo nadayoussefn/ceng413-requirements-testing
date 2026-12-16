@@ -44,8 +44,3 @@ header .who { color: #cbd5e1; font-size: .9rem; }
 .evidence { list-style: none; padding: 0; }
 .evidence li { margin: .6rem 0; }
 .evidence-thumb { max-width: 280px; max-height: 180px; border: 1px solid #e3e6ea; border-radius: 4px; }
-/* Member 1: AI helpers */
-.ai-card { border-left: 4px solid #7c3aed; border-radius: 0 6px 6px 0; }
-.ai-reason { white-space: pre-line; }
-.ai-pick { font-size: 1.05rem; }
-button.small-button { font-size: .75rem; padding: .1rem .5rem; }

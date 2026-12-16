@@ -289,19 +289,3 @@ class Attachment(db.Model):
     def is_image(self):
         return self.content_type.startswith("image/")
 
-
-# ---------- Member 1 (bonus): AI sprint summaries the PM chose to keep ----------
-
-class SprintSummary(db.Model):
-    """An AI-written sprint summary that a PM accepted (kept). Rejected ones are never stored."""
-
-    __tablename__ = "sprint_summary"
-
-    id = db.Column(db.Integer, primary_key=True)
-    sprint_id = db.Column(db.ForeignKey("sprint.id"), nullable=False)
-    text = db.Column(db.Text, nullable=False)
-    created_by = db.Column(db.String(40), default="")
-    created_at = db.Column(db.DateTime(timezone=True), default=_now)
-
-    sprint = db.relationship("Sprint", backref=db.backref(
-        "ai_summaries", order_by="SprintSummary.id.desc()", cascade="all, delete-orphan"))

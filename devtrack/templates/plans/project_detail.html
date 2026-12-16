@@ -23,8 +23,7 @@
 {% for epic in project.epics %}
 <section class="card">
   <h3><span class="prio prio-{{ epic.priority|lower }}">{{ epic.priority }}</span> {{ epic.title }}
-    {% if not project.archived %}<a class="small" href="{{ url_for('plans.epic_edit', epic_id=epic.id) }}">edit</a>{% endif %}
-    {% if ai_ready and g.project_role == 'PM' and not project.archived %}<form class="inline" method="post" action="{{ url_for('ai.epic_priority', epic_id=epic.id) }}"><button type="submit" class="secondary small-button">Suggest priority (AI)</button></form>{% endif %}</h3>
+    {% if not project.archived %}<a class="small" href="{{ url_for('plans.epic_edit', epic_id=epic.id) }}">edit</a>{% endif %}</h3>
   <p>{{ epic.description }}</p>
   <ul>{% for r in epic.requirements %}
     <li><a href="{{ url_for('plans.requirement_detail', requirement_id=r.id) }}">{{ r.code }}</a> {{ r.title }}</li>
