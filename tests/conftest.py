@@ -14,9 +14,28 @@ def app():
         db.drop_all()
 
 
+PASSWORD = "password123"
+
+
+def _signed_in(app, username):
+    """A test client with its own cookies, signed up and logged in as `username`."""
+    c = app.test_client()
+    resp = c.post("/register", data={"username": username, "password": PASSWORD,
+                                     "confirm": PASSWORD})
+    assert resp.status_code == 302
+    return c
+
+
 @pytest.fixture
 def client(app):
-    return app.test_client()
+    """Every test runs as a logged-in user called "tester" (the PM of projects it creates)."""
+    return _signed_in(app, "tester")
+
+
+@pytest.fixture
+def user_client(app):
+    """More logged-in users: alice = user_client("alice")."""
+    return lambda username: _signed_in(app, username)
 
 
 @pytest.fixture

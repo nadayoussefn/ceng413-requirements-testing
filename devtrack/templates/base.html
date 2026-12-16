@@ -8,7 +8,10 @@
 </head>
 <body>
   <header><a class="brand" href="{{ url_for('plans.project_list') }}">DevTrack</a>
-    <nav><a href="{{ url_for('plans.project_list') }}">Projects</a></nav></header>
+    <nav>{% if g.user %}<a href="{{ url_for('plans.project_list') }}">Projects</a>
+      <span class="who">{{ g.user.username }}{% if g.project_role %} · {{ g.project_role }}{% endif %}</span>
+      <form class="inline" method="post" action="{{ url_for('auth.logout') }}"><button type="submit" class="secondary">Log out</button></form>
+      {% else %}<a href="{{ url_for('auth.login') }}">Log in</a> <a href="{{ url_for('auth.register') }}">Sign up</a>{% endif %}</nav></header>
   <main>
     {% for message in get_flashed_messages() %}<p class="flash">{{ message }}</p>{% endfor %}
     {% if errors %}<ul class="errors">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
