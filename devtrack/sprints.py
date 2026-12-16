@@ -100,12 +100,25 @@ def sprint_detail(sprint_id):
         if requirement not in sprint.requirements
     ]
 
+    requirements_by_status = {
+        "Not Covered": [],
+        "Not Run": [],
+        "In Progress": [],
+        "Passed": [],
+        "Failed": [],
+        "Blocked": [],
+    }
+
+    for requirement in sprint.requirements:
+        requirements_by_status[requirement.test_status].append(requirement)
+
     return render_template(
         "sprints/sprint_detail.html",
         sprint=sprint,
         project=project,
         available_requirements=available_requirements,
         sprint_states=SPRINT_STATES,
+        requirements_by_status=requirements_by_status,
     )
 
 @bp.route(

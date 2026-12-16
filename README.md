@@ -2,6 +2,10 @@
 
 A project management platform for requirements, sprints, and software testing.
 
+[Open the DevTrack demo on VibeHub](https://ceng-413-220212340.okan-uni.atptech.services)
+
+The demo is open without a login so students and instructors can try DevTrack during the class presentation.
+
 ## Project Overview
 
 DevTrack is a web-based software project management and testing platform developed for the CENG413 Software Quality Standards course.
@@ -37,9 +41,10 @@ The application enables teams to manage projects, organize requirements, plan sp
 - Remove requirements from sprints.
 - Update sprint states.
 - Prevent modifications to archived projects.
-- Automatically display requirement test statuses on the sprint board.
+- View requirement counts by test status on the sprint detail page (FR-21).
+- See each requirement as a card in the board column that matches its current test status (FR-22).
 
-The sprint board supports six requirement test statuses:
+The sprint board has six columns.
 
 - Not Covered
 - Not Run
@@ -50,11 +55,11 @@ The sprint board supports six requirement test statuses:
 
 ## Team Contributions
 
-| Member | Contribution |
-| --- | --- |
-| Member 1 | Project management, epics, requirements, deployment, and quality pipeline |
-| Member 2 | Test cases, test steps, requirement linking, test execution, execution history, and status calculation |
-| Member 3 | Sprint management, requirement assignment, sprint states, sprint board integration, and automated sprint testing |
+| Member | Functional requirements | Contribution |
+| --- | --- | --- |
+| Member 1 | FR-01 to FR-08 | Project management, epics, requirements, deployment, and quality pipeline |
+| Member 2 | FR-09 to FR-13 and FR-18 to FR-20 | Test cases, test steps, requirement linking, test execution, execution history, and status calculation |
+| Member 3 | FR-14 to FR-17 and FR-21 to FR-23 | Sprint management, requirement assignment, sprint states, progress counts, the sprint board, and automated sprint testing |
 
 ## Technologies Used
 
@@ -92,16 +97,16 @@ python3 -m venv .venv
 
 ### 3. Activate the virtual environment
 
-On macOS or Linux:
+**macOS or Linux**
 
 ```bash
 source .venv/bin/activate
 ```
 
-On Windows:
+**Windows**
 
 ```powershell
-.venv\Scripts\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 ```
 
 ### 4. Install dependencies
@@ -117,11 +122,11 @@ python -m pip install -r requirements-dev.txt
 python app.py
 ```
 
-Open the application in a web browser:
+Open the application in a web browser at:
 
 http://127.0.0.1:8080
 
-To use port 5001 on macOS or Linux:
+To use port 5001 on macOS or Linux, run the following command.
 
 ```bash
 PORT=5001 python app.py
@@ -133,27 +138,27 @@ DevTrack uses SQLite by default for local development.
 
 The local database is initialized automatically when the application starts.
 
-For production deployment, PostgreSQL is configured through the DATABASE_URL environment variable.
+For production deployment, PostgreSQL is configured through the `DATABASE_URL` environment variable.
 
-The SECRET_KEY environment variable can be configured for Flask session security and should be set securely in production.
+The `SECRET_KEY` environment variable is used for Flask session security and should be configured securely in production.
 
 Sensitive credentials must not be committed to the GitHub repository.
 
 ## Automated Testing
 
-Run the complete automated test suite:
+### Run the complete automated test suite
 
 ```bash
 python -m pytest -q
 ```
 
-Run the sprint management tests:
+### Run the sprint management tests
 
 ```bash
 python -m pytest tests/test_sprints.py -v
 ```
 
-Run tests with a coverage report:
+### Run tests with a coverage report
 
 ```bash
 python -m pytest --cov=devtrack --cov-report=term-missing -q
@@ -161,7 +166,17 @@ python -m pytest --cov=devtrack --cov-report=term-missing -q
 
 ## Testing Results
 
-The following results were recorded during local testing on December 14, 2026, on the feature/sprints branch.
+### Sprint Progress and Board Updates
+
+On December 16, 2026, all 75 tests passed locally on the `feature/sprint-improvements` branch, including 22 sprint tests.
+
+Statement coverage reached 100%, with all 625 statements covered.
+
+The additional automated tests verify that an empty sprint displays zero progress counts and that changing a test result updates both the progress summary and the requirement card's position on the sprint board.
+
+### Earlier Local Results
+
+The following results were recorded during local testing on December 14, 2026, on the `feature/sprints` branch.
 
 | Metric | Result |
 | --- | --- |
@@ -196,13 +211,13 @@ The project includes a quality pipeline to evaluate software quality, security, 
 | Dependencies | Pip-Audit |
 | Docker | Dockerfile configuration checks |
 
-Run the complete quality pipeline on macOS or Linux:
+### Run the complete quality pipeline on macOS or Linux
 
 ```bash
 bash pipeline.sh
 ```
 
-Run an individual pipeline stage:
+### Run an individual pipeline stage
 
 ```bash
 bash pipeline.sh test
@@ -210,19 +225,23 @@ bash pipeline.sh test
 
 The quality gate passes when all requested pipeline stages complete successfully.
 
-### Quality Pipeline Results
+### Quality Pipeline Results (73-test run)
 
 All six local quality pipeline stages passed successfully, with 73 automated tests passing, 100% statement coverage, and no known dependency vulnerabilities reported by Pip-Audit.
 
 ![Quality pipeline results](screenshots/quality-gate-results.png)
 
-## Deployment
+## Deployment on VibeHub
 
-The application is containerized using Docker and configured to run with Gunicorn in production.
+DevTrack is deployed on VibeHub using a Docker container. Gunicorn serves the Flask application in production, and the container runs as a non-root user.
 
-VibeHub and PostgreSQL are used for the deployment environment.
+- The application connects to a linked PostgreSQL database through the `DATABASE_URL` environment variable.
+- Flask's `SECRET_KEY` is stored securely as a VibeHub secret.
+- The `/healthz` endpoint is used for liveness checks.
+- The `/readyz` endpoint is used for readiness checks.
+- CPU and memory limits are configured for the application container.
 
-The production database connection is supplied through environment variables rather than hardcoded credentials.
+The deployed application is intended for classroom demonstrations. Login functionality has intentionally been omitted to allow direct access during the presentation.
 
 ## Project Structure
 

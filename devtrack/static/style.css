@@ -24,3 +24,72 @@ button.secondary { background: #6b7280; }
 .status-in-progress { background: #1f5fa8; } .status-not-run, .status-not-covered { background: #6b7280; }
 button.danger { background: #b42318; }
 td.actions { white-space: nowrap; } td.actions button { padding: .2rem .5rem; }
+
+/* Member 3: Sprint progress and board (FR-21, FR-22) */
+
+#sprint-progress {
+    background: #fff;
+    border: 1px solid #e3e6ea;
+    border-radius: 6px;
+    padding: 12px;
+    line-height: 1.8;
+}
+
+.sprint-board {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(130px, 1fr));
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 10px;
+    margin-bottom: 20px;
+}
+
+.sprint-board-column {
+    background: #f0f2f5;
+    border: 1px solid #e3e6ea;
+    border-top: 4px solid #6b7280;
+    border-radius: 6px;
+    padding: 10px;
+    min-height: 140px;
+}
+
+.sprint-board-column h3 {
+    font-size: 0.85rem;
+    margin: 0 0 12px;
+}
+
+.sprint-board-card {
+    background: #fff;
+    border: 1px solid #e3e6ea;
+    border-radius: 5px;
+    padding: 8px;
+    margin-bottom: 8px;
+    overflow-wrap: anywhere;
+}
+
+.sprint-board-card p {
+    font-size: 0.85rem;
+    margin: 5px 0 0;
+}
+
+.sprint-board-empty {
+    color: #6b7280;
+    font-size: 0.8rem;
+    font-style: italic;
+}
+
+.sprint-board-column[data-status="Passed"] {
+    border-top-color: #067647;
+}
+
+.sprint-board-column[data-status="Failed"] {
+    border-top-color: #b42318;
+}
+
+.sprint-board-column[data-status="Blocked"] {
+    border-top-color: #b54708;
+}
+
+.sprint-board-column[data-status="In Progress"] {
+    border-top-color: #1f5fa8;
+}

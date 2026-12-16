@@ -25,6 +25,33 @@
 </form>
 {% endif %}
 
+<h2>Sprint Progress</h2>
+
+<p id="sprint-progress">
+    {% for status, requirements in requirements_by_status.items() %}
+        <span>{{ status }}: {{ requirements|length }}</span>
+        {% if not loop.last %} · {% endif %}
+    {% endfor %}
+</p>
+
+<h2>Sprint Board</h2>
+
+<div id="sprint-board" class="sprint-board">
+    {% for status, requirements in requirements_by_status.items() %}
+        <section class="sprint-board-column" data-status="{{ status }}">
+            <h3>{{ status }}</h3>
+            {% for requirement in requirements %}
+                <article class="sprint-board-card" data-requirement-id="{{ requirement.id }}">
+                    <strong>{{ requirement.code }}</strong>
+                    <p>{{ requirement.title }}</p>
+                </article>
+            {% else %}
+                <p class="sprint-board-empty">No requirements</p>
+            {% endfor %}
+        </section>
+    {% endfor %}
+</div>
+
 <h2>Assigned requirements</h2>
 
 {% if sprint.requirements %}
