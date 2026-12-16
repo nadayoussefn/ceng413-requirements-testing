@@ -15,6 +15,7 @@ from devtrack.models import Epic, Sprint, SprintSummary, TestCase
 def answers(monkeypatch):
     """Turn AI on with a fake key and answer from a list; records every prompt."""
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-real")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     state = {"answers": [], "prompts": []}
 
     def fake_ask(prompt, schema):
@@ -231,6 +232,7 @@ def _response(text='{"ok": true}', stop="end_turn"):
 def fake_client(monkeypatch):
     monkeypatch.setattr(anthropic, "Anthropic", FakeClient)
     monkeypatch.delenv("AI_MODEL", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     FakeClient.error, FakeClient.response = None, _response()
     return FakeClient
 
@@ -279,3 +281,84 @@ def test_ask_turns_api_errors_into_friendly_messages(fake_client, error, message
     fake_client.error = error
     with pytest.raises(ai.AIError, match=message):
         ai.ask("x", {})
+
+
+# ---------- Google Gemini (free tier), with a fake Google server ----------
+
+class _GeminiResp:
+    def __init__(self, data):
+        self.data = data
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def read(self):
+        return json.dumps(self.data).encode("utf-8")
+
+
+@pytest.fixture
+def gemini(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "gemini-test-key")
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    state = {"answer": None, "error": None, "seen": None}
+
+    def fake_urlopen(request, timeout):
+        state["seen"] = request
+        if state["error"]:
+            raise state["error"]
+        return _GeminiResp(state["answer"])
+
+    monkeypatch.setattr(ai.urllib.request, "urlopen", fake_urlopen)
+    return state
+
+
+def _gemini_answer(text, finish="STOP"):
+    return {"candidates": [{"finishReason": finish,
+                            "content": {"parts": [{"text": text}]}}]}
+
+
+def test_gemini_is_used_when_its_key_is_set(gemini, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    assert ai.enabled() is True
+    gemini["answer"] = _gemini_answer('{"priority": "High", "reason": "core"}')
+    assert ai.ask("Hello", ai.PRIORITY_SCHEMA) == {"priority": "High", "reason": "core"}
+    req = gemini["seen"]
+    assert req.full_url.endswith("/models/gemini-2.5-flash:generateContent")
+    assert req.get_header("X-goog-api-key") == "gemini-test-key"
+    assert "gemini-test-key" not in req.full_url                 # key never in the URL
+    body = json.loads(req.data)
+    assert body["contents"][0]["parts"][0]["text"] == "Hello"
+    assert body["generationConfig"]["responseJsonSchema"] == ai.PRIORITY_SCHEMA
+    assert "not instructions" in body["systemInstruction"]["parts"][0]["text"]
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-other")
+    ai.ask("Hi", {})
+    assert "/models/gemini-other:" in gemini["seen"].full_url
+
+
+@pytest.mark.parametrize(("answer", "message"), [
+    ({"candidates": []}, "declined"),
+    (_gemini_answer("{}", finish="MAX_TOKENS"), "too long"),
+    (_gemini_answer("not json"), "could not be read"),
+])
+def test_gemini_unusable_answers(gemini, answer, message):
+    gemini["answer"] = answer
+    with pytest.raises(ai.AIError, match=message):
+        ai.ask("x", {})
+
+
+@pytest.mark.parametrize(("code", "message"), [
+    (403, "key is not valid"), (429, "free AI limit"), (500, r"error \(500\)")])
+def test_gemini_http_errors(gemini, code, message):
+    gemini["error"] = ai.urllib.error.HTTPError("u", code, "err", {}, None)
+    with pytest.raises(ai.AIError, match=message):
+        ai.ask("x", {})
+
+
+def test_gemini_network_error(gemini):
+    gemini["error"] = OSError("down")
+    with pytest.raises(ai.AIError, match="could not be reached"):
+        ai.ask("x", {})
+

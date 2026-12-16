@@ -4,12 +4,14 @@
 2. Draft test cases from a requirement (PM, QA)   -> only the drafts you tick are created
 3. Summarize a sprint (PM)                        -> Keep saves it on the sprint, Reject drops it
 
-Uses the official Anthropic SDK and Claude Opus 5.5. The key comes only from the
-ANTHROPIC_API_KEY environment variable (a VibeHub secret), never from the code. Without it
-the AI buttons are hidden. Answers are forced into a JSON schema and checked again here.
+Uses Google Gemini (free tier) when GEMINI_API_KEY is set, otherwise the official
+Anthropic SDK and Claude Opus 5.5 with ANTHROPIC_API_KEY. Keys come only from environment
+variables (VibeHub secrets), never from the code. Without a key the AI buttons are hidden. Answers are forced into a JSON schema and checked again here.
 """
 import json
 import os
+import urllib.error
+import urllib.request
 
 from flask import Blueprint, flash, g, redirect, render_template, request, url_for
 
@@ -20,6 +22,8 @@ from .plans import _get_or_404, _not_archived
 bp = Blueprint("ai", __name__)
 
 DEFAULT_MODEL = "claude-opus-5-5"
+GEMINI_DEFAULT_MODEL = "gemini-2.5-flash"  # free tier in Google AI Studio
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 MAX_TESTS, MAX_STEPS = 3, 10
 SYSTEM = ("You help a software team that uses DevTrack, a tool for requirements, test cases "
           "and sprints. Answer only in the JSON format you are given, in plain English, short "
@@ -31,8 +35,13 @@ class AIError(Exception):
     """Something went wrong with the AI request; the message is safe to show to the user."""
 
 
+def _gemini_key():
+    return os.environ.get("GEMINI_API_KEY", "").strip()
+
+
 def enabled():
-    return bool(os.environ.get("ANTHROPIC_API_KEY", "").strip())
+    """AI is on when a Gemini key (free tier) or an Anthropic key is set."""
+    return bool(_gemini_key() or os.environ.get("ANTHROPIC_API_KEY", "").strip())
 
 
 @bp.app_context_processor
@@ -40,8 +49,50 @@ def ai_status():
     return {"ai_ready": enabled()}
 
 
+def ask_gemini(prompt, schema):
+    """Send one request to Google Gemini (REST API) and return the JSON answer as a dict."""
+    model = os.environ.get("GEMINI_MODEL", GEMINI_DEFAULT_MODEL)
+    body = json.dumps({
+        "systemInstruction": {"parts": [{"text": SYSTEM}]},
+        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "generationConfig": {"responseMimeType": "application/json",
+                             "responseJsonSchema": schema},
+    }).encode("utf-8")
+    request_ = urllib.request.Request(
+        GEMINI_URL.format(model=model), data=body, method="POST",
+        headers={"Content-Type": "application/json", "x-goog-api-key": _gemini_key()})
+    try:
+        # Fixed https URL to Google's API; the key goes in a header, never in the URL.
+        with urllib.request.urlopen(request_, timeout=60) as response:  # nosec B310
+            data = json.loads(response.read())
+    except urllib.error.HTTPError as error:
+        if error.code in (401, 403):
+            raise AIError("The AI key is not valid. Ask the team to check GEMINI_API_KEY.") from error
+        if error.code == 429:
+            raise AIError("The free AI limit is reached for now. Try again in a minute.") from error
+        raise AIError(f"The AI service answered with an error ({error.code}).") from error
+    except (OSError, ValueError) as error:
+        raise AIError("The AI service could not be reached. Try again later.") from error
+    candidates = data.get("candidates") or []
+    if not candidates:
+        raise AIError("The AI declined this request.")
+    if candidates[0].get("finishReason") == "MAX_TOKENS":
+        raise AIError("The AI answer was too long. Try again.")
+    parts = (candidates[0].get("content") or {}).get("parts") or []
+    text = "".join(part.get("text", "") for part in parts)
+    try:
+        return json.loads(text)
+    except ValueError as error:
+        raise AIError("The AI answer could not be read. Try again.") from error
+
+
 def ask(prompt, schema):
-    """Send one request to Claude and return the JSON answer as a dict."""
+    """Send one request to the AI and return the JSON answer as a dict.
+
+    Google Gemini when GEMINI_API_KEY is set (free tier), otherwise Claude.
+    """
+    if _gemini_key():
+        return ask_gemini(prompt, schema)
     import anthropic  # imported only when used, so the app starts fast and light
 
     client = anthropic.Anthropic(timeout=60.0, max_retries=2)
@@ -83,7 +134,7 @@ def _guard(project, back):
     """Common checks before calling the AI. Returns a redirect when we must stop, else None."""
     _not_archived(project)
     if not enabled():
-        flash("AI is not set up (no ANTHROPIC_API_KEY), so this helper is off.")
+        flash("AI is not set up (no GEMINI_API_KEY or ANTHROPIC_API_KEY), so this helper is off.")
         return redirect(back)
     return None
 
