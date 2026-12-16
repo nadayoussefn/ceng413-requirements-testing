@@ -48,10 +48,6 @@ RULES = {
     "access.member_add": PM, "access.member_remove": PM, "access.member_role": PM,
     # evidence files on a test run (PM, QA); viewing them is for every member
     "evidence.evidence_upload": PM_QA,
-    # AI helpers: priority and sprint summary (PM), test case drafts (PM, QA)
-    "ai.epic_priority": PM, "ai.epic_priority_accept": PM,
-    "ai.draft_tests": PM_QA, "ai.draft_tests_accept": PM_QA,
-    "ai.sprint_summary": PM, "ai.sprint_summary_keep": PM,
 }
 
 # How to find the project from the URL. The first key present in the URL wins.

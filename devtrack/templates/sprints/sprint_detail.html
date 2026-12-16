@@ -25,16 +25,6 @@
 </form>
 {% endif %}
 
-<h2>AI summary</h2>
-{% if ai_ready and g.project_role == 'PM' and not project.archived %}
-<form method="post" action="{{ url_for('ai.sprint_summary', sprint_id=sprint.id) }}">
-  <button type="submit" class="secondary">Summarize sprint (AI)</button></form>
-{% endif %}
-{% for s in sprint.ai_summaries %}
-<section class="card ai-card"><p class="ai-reason">{{ s.text }}</p>
-  <p class="small">Kept by {{ s.created_by }} · {{ s.created_at.strftime('%Y-%m-%d %H:%M') }}</p></section>
-{% else %}<p class="empty">No AI summary kept yet.</p>{% endfor %}
-
 <h2>Assigned requirements</h2>
 
 {% if sprint.requirements %}

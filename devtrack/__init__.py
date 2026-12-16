@@ -47,7 +47,7 @@ def create_app(config=None):
 
     db.init_app(app)
 
-    from . import access, ai, auth, dashboard, evidence, health, plans, sprints, testing
+    from . import access, auth, dashboard, evidence, health, plans, sprints, testing
 
     app.register_blueprint(health.bp)
     app.register_blueprint(auth.bp)  # login check runs first
@@ -57,7 +57,6 @@ def create_app(config=None):
     app.register_blueprint(sprints.bp)
     app.register_blueprint(dashboard.bp)
     app.register_blueprint(evidence.bp)
-    app.register_blueprint(ai.bp)
 
     @app.route("/")
     def home():
