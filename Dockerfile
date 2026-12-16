@@ -57,6 +57,7 @@ USER appuser
 
 EXPOSE 8080
 
-CMD ["gunicorn", "--bind", "0.0.0.0:8080", "app:app"]
+# 4 threads: a slow AI answer does not block other users; 120 s so it is never cut off.
+CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--threads", "4", "--timeout", "120", "app:app"]
 
 
