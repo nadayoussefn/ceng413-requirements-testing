@@ -263,3 +263,28 @@ class ProjectMember(db.Model):
     @property
     def role_name(self):
         return ROLE_NAMES[self.role]
+
+
+# ---------- Member 1 (bonus): evidence files on a test run ----------
+
+class Attachment(db.Model):
+    """A screenshot or file attached to a test run as evidence. The bytes are in RustFS."""
+
+    id = db.Column(db.Integer, primary_key=True)
+    run_id = db.Column(db.ForeignKey("test_run.id"), nullable=False)
+    filename = db.Column(db.String(120), nullable=False)      # shown to people, cleaned
+    content_type = db.Column(db.String(60), nullable=False)
+    size = db.Column(db.Integer, nullable=False)
+    object_key = db.Column(db.String(200), nullable=False, unique=True)
+    uploaded_by = db.Column(db.String(40), default="")
+    created_at = db.Column(db.DateTime(timezone=True), default=_now)
+
+    run = db.relationship("TestRun", backref=db.backref("attachments", order_by="Attachment.id"))
+
+    @property
+    def size_text(self):
+        return f"{self.size / 1024:.0f} KB" if self.size < 1024 * 1024 else f"{self.size / 1048576:.1f} MB"
+
+    @property
+    def is_image(self):
+        return self.content_type.startswith("image/")

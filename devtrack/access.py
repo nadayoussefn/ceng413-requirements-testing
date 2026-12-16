@@ -13,6 +13,7 @@ from .db import db
 from .models import (
     ROLE_NAMES,
     ROLES,
+    Attachment,
     Epic,
     Project,
     ProjectMember,
@@ -45,6 +46,8 @@ RULES = {
     "sprints.sprint_remove_requirement": PM, "sprints.sprint_change_state": PM,
     # members page (PM)
     "access.member_add": PM, "access.member_remove": PM, "access.member_role": PM,
+    # evidence files on a test run (PM, QA); viewing them is for every member
+    "evidence.evidence_upload": PM_QA,
 }
 
 # How to find the project from the URL. The first key present in the URL wins.
@@ -53,6 +56,7 @@ _FINDERS = (
     ("test_id", TestCase, lambda o: o.project),
     ("step_id", TestStep, lambda o: o.test_case.project),
     ("run_id", TestRun, lambda o: o.test_case.project),
+    ("attachment_id", Attachment, lambda o: o.run.test_case.project),
     ("project_id", Project, lambda o: o),
     ("epic_id", Epic, lambda o: o.project),
     ("requirement_id", Requirement, lambda o: o.epic.project),
