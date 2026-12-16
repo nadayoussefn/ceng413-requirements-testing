@@ -1,0 +1,58 @@
+{
+  "name": "DevTrack: test failed -> Google Sheet + team email",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "devtrack-test-failed",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "name": "DevTrack webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Keep only the JSON that DevTrack sent (the request body).\nreturn $input.all().map(item => ({ json: item.json.body }));"
+      },
+      "name": "Pick fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 0]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": { "__rl": true, "mode": "url", "value": "" },
+        "sheetName": { "__rl": true, "mode": "list", "value": "" },
+        "columns": { "mappingMode": "autoMapInputData", "value": {} },
+        "options": {}
+      },
+      "name": "Add row to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [480, 0]
+    },
+    {
+      "parameters": {
+        "sendTo": "member1@example.com, member2@example.com, member3@example.com",
+        "subject": "=DevTrack: {{ $('Pick fields').item.json.test_code }} failed in {{ $('Pick fields').item.json.project }}",
+        "message": "=<p><b>A test failed in DevTrack.</b></p><ul><li>Project: {{ $('Pick fields').item.json.project }}</li><li>Test: {{ $('Pick fields').item.json.test_code }} {{ $('Pick fields').item.json.test_title }}</li><li>Requirements: {{ $('Pick fields').item.json.requirements }}</li><li>Sprint: {{ $('Pick fields').item.json.sprints }}</li><li>Failed steps: {{ $('Pick fields').item.json.failed_steps }}</li><li>Run by: {{ $('Pick fields').item.json.executed_by }} at {{ $('Pick fields').item.json.executed_at }}</li><li>Notes: {{ $('Pick fields').item.json.notes }}</li></ul><p><a href=\"{{ $('Pick fields').item.json.link }}\">Open the run in DevTrack</a></p>",
+        "options": {}
+      },
+      "name": "Email the team",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [720, 0]
+    }
+  ],
+  "connections": {
+    "DevTrack webhook": { "main": [[{ "node": "Pick fields", "type": "main", "index": 0 }]] },
+    "Pick fields": { "main": [[{ "node": "Add row to Google Sheet", "type": "main", "index": 0 }]] },
+    "Add row to Google Sheet": { "main": [[{ "node": "Email the team", "type": "main", "index": 0 }]] }
+  },
+  "settings": {}
+}
