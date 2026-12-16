@@ -1,5 +1,6 @@
 """Member 1 (bonus 3, slide 7): AI helpers. No real AI request is ever sent in these tests."""
 import json
+import pathlib
 from types import SimpleNamespace
 
 import anthropic
@@ -247,7 +248,7 @@ def test_ask_sends_the_right_request(fake_client, monkeypatch):
         "type": "json_schema", "schema": ai.PRIORITY_SCHEMA}}
     assert request["messages"] == [{"role": "user", "content": "Hello"}]
     assert "not instructions" in request["system"]
-    assert fake_client.last["options"] == {"timeout": 60.0, "max_retries": 2}
+    assert fake_client.last["options"] == {"timeout": 60.0, "max_retries": 1}
     monkeypatch.setenv("AI_MODEL", "claude-sonnet-5-5")
     ai.ask("Hi", {})
     assert fake_client.last["request"]["model"] == "claude-sonnet-5-5"
@@ -315,9 +316,11 @@ def gemini(monkeypatch):
     return state
 
 
-def _gemini_answer(text, finish="STOP"):
-    return {"candidates": [{"finishReason": finish,
-                            "content": {"parts": [{"text": text}]}}]}
+def _gemini_answer(text, status="completed"):
+    """A Gemini Interactions API answer: the text is in the model_output step."""
+    return {"object": "interaction", "status": status, "steps": [
+        {"type": "thought", "content": []},
+        {"type": "model_output", "content": [{"type": "text", "text": text}]}]}
 
 
 def test_gemini_is_used_when_its_key_is_set(gemini, monkeypatch):
@@ -326,22 +329,29 @@ def test_gemini_is_used_when_its_key_is_set(gemini, monkeypatch):
     gemini["answer"] = _gemini_answer('{"priority": "High", "reason": "core"}')
     assert ai.ask("Hello", ai.PRIORITY_SCHEMA) == {"priority": "High", "reason": "core"}
     req = gemini["seen"]
-    assert req.full_url.endswith("/models/gemini-2.5-flash:generateContent")
+    assert req.full_url == "https://generativelanguage.googleapis.com/v1beta/interactions"
     assert req.get_header("X-goog-api-key") == "gemini-test-key"
+    assert req.get_header("Api-revision") == ai.GEMINI_API_REVISION
     assert "gemini-test-key" not in req.full_url                 # key never in the URL
     body = json.loads(req.data)
-    assert body["contents"][0]["parts"][0]["text"] == "Hello"
-    assert body["generationConfig"]["responseJsonSchema"] == ai.PRIORITY_SCHEMA
-    assert "not instructions" in body["systemInstruction"]["parts"][0]["text"]
+    assert body["model"] == "gemini-4-hydrogen" and body["input"] == "Hello"
+    assert body["response_format"] == {"type": "text", "mime_type": "application/json",
+                                       "schema": ai.PRIORITY_SCHEMA}
+    assert "not instructions" in body["system_instruction"]
+    assert body["store"] is False                               # Google does not keep it
     monkeypatch.setenv("GEMINI_MODEL", "gemini-other")
     ai.ask("Hi", {})
-    assert "/models/gemini-other:" in gemini["seen"].full_url
+    assert json.loads(gemini["seen"].data)["model"] == "gemini-other"
 
 
 @pytest.mark.parametrize(("answer", "message"), [
-    ({"candidates": []}, "declined"),
-    (_gemini_answer("{}", finish="MAX_TOKENS"), "too long"),
+    ({"status": "failed", "errors": [{"code": "x", "message": "blocked"}]}, "declined"),
+    ({"status": "failed", "errors": ["odd"]}, "declined"),
+    ({"steps": []}, "declined"),
+    (_gemini_answer("{}", status="incomplete"), "too long"),
     (_gemini_answer("not json"), "could not be read"),
+    ({"status": "completed", "steps": [{"type": "model_output", "content": [
+        {"type": "image"}]}]}, "declined"),                  # no text at all
 ])
 def test_gemini_unusable_answers(gemini, answer, message):
     gemini["answer"] = answer
@@ -350,10 +360,27 @@ def test_gemini_unusable_answers(gemini, answer, message):
 
 
 @pytest.mark.parametrize(("code", "message"), [
-    (403, "key is not valid"), (429, "free AI limit"), (500, r"error \(500\)")])
+    (403, "key is not valid"), (401, "key is not valid"), (429, "free AI limit"),
+    (500, r"error \(500\)")])
 def test_gemini_http_errors(gemini, code, message):
     gemini["error"] = ai.urllib.error.HTTPError("u", code, "err", {}, None)
     with pytest.raises(ai.AIError, match=message):
+        ai.ask("x", {})
+
+
+def test_gemini_error_reason_goes_to_the_log_not_the_key(gemini, caplog):
+    import io
+    body = json.dumps({"error": {"message": "API keys are not supported by this API."}})
+    gemini["error"] = ai.urllib.error.HTTPError("u", 401, "err", {}, io.BytesIO(body.encode()))
+    with pytest.raises(ai.AIError):
+        ai.ask("x", {})
+    assert "API keys are not supported by this API." in caplog.text
+    assert "gemini-test-key" not in caplog.text
+    gemini["error"] = ai.urllib.error.HTTPError("u", 500, "err", {}, io.BytesIO(b"not json"))
+    with pytest.raises(ai.AIError):
+        ai.ask("x", {})
+    gemini["error"] = ai.urllib.error.HTTPError("u", 500, "err", {}, io.BytesIO(b'["list"]'))
+    with pytest.raises(ai.AIError):
         ai.ask("x", {})
 
 
@@ -362,3 +389,76 @@ def test_gemini_network_error(gemini):
     with pytest.raises(ai.AIError, match="could not be reached"):
         ai.ask("x", {})
 
+
+# ---------- review fixes: unexpected answers never crash a page ----------
+
+@pytest.mark.parametrize("text", ['["a list"]', "42", '"just text"'])
+def test_answers_that_are_not_objects_are_refused(fake_client, gemini, text, monkeypatch):
+    gemini["answer"] = _gemini_answer(text)
+    with pytest.raises(ai.AIError, match="could not be read"):
+        ai.ask("x", {})                                           # Gemini path
+    monkeypatch.delenv("GEMINI_API_KEY")
+    fake_client.response = _response(text=text)
+    with pytest.raises(ai.AIError, match="could not be read"):
+        ai.ask("x", {})                                           # Claude path
+
+
+@pytest.mark.parametrize("answer", [
+    ["not", "a", "dict"],
+    {"status": "completed", "steps": "oops"},
+    {"status": "completed", "steps": [1, {"type": "model_output", "content": "x"}]},
+    {"status": "completed", "steps": [{"type": "model_output", "content": [5]}]},
+])
+def test_odd_gemini_shapes_give_a_message(gemini, answer):
+    gemini["answer"] = answer
+    with pytest.raises(ai.AIError):
+        ai.ask("x", {})
+
+
+def test_gemini_answer_without_status_is_used(gemini):
+    gemini["answer"] = {"steps": [{"type": "model_output",
+                                   "content": [{"type": "text", "text": '{"ok": 1}'}]}]}
+    assert ai.ask("x", {}) == {"ok": 1}
+
+
+def test_gemini_400_api_key_error_says_key_not_valid(gemini):
+    import io
+    body = json.dumps({"error": {"message": "API key not valid. Please pass a valid API key."}})
+    gemini["error"] = ai.urllib.error.HTTPError("u", 400, "err", {}, io.BytesIO(body.encode()))
+    with pytest.raises(ai.AIError, match="key is not valid"):
+        ai.ask("x", {})
+
+
+def test_timeouts_stay_under_the_gunicorn_limit(fake_client, gemini, monkeypatch):
+    gemini["answer"] = _gemini_answer("{}")
+    seen = {}
+    real = ai.urllib.request.urlopen
+
+    def spy(request, timeout):
+        seen["timeout"] = timeout
+        return real(request, timeout)
+
+    monkeypatch.setattr(ai.urllib.request, "urlopen", spy)
+    ai.ask("x", {})
+    assert seen["timeout"] == ai.TIMEOUT_SECONDS
+    monkeypatch.delenv("GEMINI_API_KEY")
+    ai.ask("x", {})
+    assert fake_client.last["options"] == {"timeout": float(ai.TIMEOUT_SECONDS), "max_retries": 1}
+    dockerfile = pathlib.Path("Dockerfile").read_text(encoding="utf-8")
+    assert '"--timeout", "120"' in dockerfile and '"--threads", "4"' in dockerfile
+    assert ai.TIMEOUT_SECONDS * 2 <= 120                         # one retry still fits
+
+
+def test_odd_draft_and_summary_shapes(client, setup, answers):
+    assert ai.clean_draft({"title": "T", "steps": 5}) == {"title": "T", "preconditions": "",
+                                                          "steps": []}
+    answers["answers"] = [{"tests": "not a list"},
+                          {"summary": "Fine.", "risks": "not a list"},
+                          {"summary": "Fine.", "risks": [3, "Real risk"]}]
+    url = f"/requirements/{setup['req']}/ai/tests"
+    assert "did not write any usable test cases" in _text(client.post(url, follow_redirects=True))
+    page = _text(client.post(f"/sprints/{setup['sprint']}/ai/summary"))
+    assert "Fine." in page and "<h2>Risks</h2>" not in page        # a string is not a risk list
+    page = _text(client.post(f"/sprints/{setup['sprint']}/ai/summary"))
+    assert "Real risk" in page and "<li>3</li>" not in page
+    assert '<textarea name="text" hidden>' in page                 # keeps the line breaks
