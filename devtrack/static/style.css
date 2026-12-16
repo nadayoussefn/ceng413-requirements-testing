@@ -24,3 +24,16 @@ button.secondary { background: #6b7280; }
 .status-in-progress { background: #1f5fa8; } .status-not-run, .status-not-covered { background: #6b7280; }
 button.danger { background: #b42318; }
 td.actions { white-space: nowrap; } td.actions button { padding: .2rem .5rem; }
+/* Member 1: dashboard tiles and charts (plain CSS bars) */
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .8rem; margin: 1rem 0; }
+.metric { background: #fff; border: 1px solid #e3e6ea; border-radius: 6px; padding: .8rem 1rem; }
+.metric-label { display: block; font-size: .8rem; color: #6b7280; }
+.metric-value { display: block; font-size: 1.8rem; font-weight: 700; color: #1f3a5f; }
+.metric-note { display: block; font-size: .75rem; color: #6b7280; }
+.bar { height: 1rem; background: #e3e6ea; border-radius: 4px; overflow: hidden; max-width: 560px; }
+.bar.small-bar { display: inline-block; width: 160px; height: .7rem; vertical-align: middle; }
+.bar-fill { height: 100%; background: #067647; }
+.stack { display: flex; height: 1.4rem; border-radius: 4px; overflow: hidden; max-width: 560px; background: #e3e6ea; }
+.stack span { display: block; height: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; list-style: none; padding: 0; }
+td.bar-cell { white-space: nowrap; }

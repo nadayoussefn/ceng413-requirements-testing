@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "testing/_status.html" import badge %}
+{% block title %}Dashboard · {{ project.name }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('plans.project_detail', project_id=project.id) }}">{{ project.name }}</a></p>
+<h1>Dashboard</h1>
+
+<div class="metrics">
+  <div class="metric"><span class="metric-label">Requirements</span>
+    <span class="metric-value">{{ m.requirements }}</span></div>
+  <div class="metric"><span class="metric-label">Requirement coverage</span>
+    <span class="metric-value" id="coverage">{{ m.coverage }}%</span>
+    <span class="metric-note">{{ m.covered }} of {{ m.requirements }} have a test</span></div>
+  <div class="metric"><span class="metric-label">Test pass rate</span>
+    <span class="metric-value" id="test-pass-rate">{{ m.test_pass_rate }}%</span>
+    <span class="metric-note">{{ m.tests_run }} of {{ m.tests }} tests run</span></div>
+  <div class="metric"><span class="metric-label">Failed tests</span>
+    <span class="metric-value" id="failed-count">{{ m.failed_tests|length }}</span></div>
+</div>
+
+<h2>Requirement coverage</h2>
+<div class="bar" role="img" aria-label="Requirement coverage {{ m.coverage }}%">
+  <div class="bar-fill" style="width: {{ m.coverage }}%"></div></div>
+
+<h2>Requirements by status</h2>
+{% if m.requirements %}
+<div class="stack" role="img" aria-label="Requirements by test status">
+  {% for s in statuses if m.status_counts[s] %}
+  <span class="status-{{ s|lower|replace(' ', '-') }}" style="width: {{ m.status_percents[s] }}%"
+        title="{{ s }}: {{ m.status_counts[s] }}"></span>
+  {% endfor %}
+</div>
+<ul class="legend">
+  {% for s in statuses %}<li>{{ badge(s) }} {{ m.status_counts[s] }}</li>{% endfor %}
+</ul>
+{% else %}<p class="empty">No requirements yet.</p>{% endif %}
+
+<h2>Pass rate per sprint</h2>
+{% if m.sprints %}
+<table>
+  <tr><th>Sprint</th><th>State</th><th>Verified</th><th>Pass rate</th></tr>
+  {% for row in m.sprints %}
+  <tr><td><a href="{{ url_for('sprints.sprint_detail', sprint_id=row.sprint.id) }}">{{ row.sprint.name }}</a></td>
+      <td>{{ row.sprint.state }}</td>
+      <td>{{ row.verified }} of {{ row.requirements }}</td>
+      <td class="bar-cell">
+        {% if row.requirements %}
+        <div class="bar small-bar" role="img" aria-label="{{ row.sprint.name }} pass rate {{ row.pass_rate }}%">
+          <div class="bar-fill" style="width: {{ row.pass_rate }}%"></div></div> {{ row.pass_rate }}%
+        {% else %}<span class="empty">No requirements</span>{% endif %}
+      </td></tr>
+  {% endfor %}
+</table>
+{% else %}<p class="empty">No sprints yet.</p>{% endif %}
+
+<h2>Failed tests</h2>
+{% if m.failed_tests %}
+<table>
+  <tr><th>ID</th><th>Title</th><th>Requirements</th><th>Last run</th></tr>
+  {% for t in m.failed_tests %}
+  <tr><td><a href="{{ url_for('testing.test_detail', test_id=t.id) }}">{{ t.code }}</a></td>
+      <td>{{ t.title }} {{ badge(t.status) }}</td>
+      <td>{% for r in t.requirements %}{{ r.code }}{% if not loop.last %}, {% endif %}{% else %}<span class="empty">none</span>{% endfor %}</td>
+      <td>{{ t.latest_run.executed_at.strftime('%Y-%m-%d %H:%M') }}</td></tr>
+  {% endfor %}
+</table>
+{% else %}<p class="empty">No failed tests.</p>{% endif %}
+{% endblock %}
