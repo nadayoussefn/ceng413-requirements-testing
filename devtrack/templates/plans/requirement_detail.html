@@ -15,4 +15,8 @@
 {% if requirement.test_cases %}
 <ul>{% for t in requirement.test_cases %}<li><a href="{{ url_for('testing.test_detail', test_id=t.id) }}">TC-{{ t.id }}</a> {{ t.title }} {{ badge(t.status) }}</li>{% endfor %}</ul>
 {% else %}<p class="empty">No tests are linked to this requirement yet.</p>{% endif %}
+{% if ai_ready and g.project_role in ('PM', 'QA') and not project.archived %}
+<form method="post" action="{{ url_for('ai.draft_tests', requirement_id=requirement.id) }}">
+  <button type="submit" class="secondary">Draft test cases (AI)</button></form>
+{% endif %}
 {% endblock %}
