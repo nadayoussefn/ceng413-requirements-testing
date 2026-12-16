@@ -10,6 +10,24 @@ from .plans import _get_or_404, _not_archived, _text
 
 bp = Blueprint("sprints", __name__)
 
+# FR-22: one board column per requirement test status, in this order.
+BOARD_COLUMNS = ("Not Covered", "Not Run", "In Progress", "Passed", "Failed", "Blocked")
+
+
+def sprint_board(sprint):
+    """FR-21 and FR-22: the sprint's requirements grouped by live test status.
+
+    Statuses are worked out from the latest test runs on every page load, so the board
+    changes as soon as QA saves a result (FR-23).
+    """
+    columns = {status: [] for status in BOARD_COLUMNS}
+    for requirement in sprint.requirements:
+        columns[requirement.test_status].append(requirement)
+    total = len(sprint.requirements)
+    verified = len(columns["Passed"])
+    return {"columns": columns, "total": total, "verified": verified,
+            "percent": round(verified * 100 / total) if total else 0}
+
 
 @bp.route("/projects/<int:project_id>/sprints")
 def sprint_list(project_id):
@@ -106,6 +124,7 @@ def sprint_detail(sprint_id):
         project=project,
         available_requirements=available_requirements,
         sprint_states=SPRINT_STATES,
+        board=sprint_board(sprint),
     )
 
 @bp.route(

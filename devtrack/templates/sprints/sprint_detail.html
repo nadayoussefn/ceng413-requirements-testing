@@ -25,6 +25,25 @@
 </form>
 {% endif %}
 
+<h2>Progress</h2>
+{% if board.total %}
+<p id="sprint-progress"><strong>{{ board.verified }} of {{ board.total }}</strong> requirements verified ({{ board.percent }}%)</p>
+<div class="bar" role="img" aria-label="Sprint progress {{ board.percent }}%"><div class="bar-fill" style="width: {{ board.percent }}%"></div></div>
+<ul class="legend">{% for status, items in board.columns.items() %}<li>{{ badge(status) }} {{ items|length }}</li>{% endfor %}</ul>
+{% else %}<p class="empty">No requirements in this sprint yet.</p>{% endif %}
+
+<h2>Board</h2>
+<div class="board">
+  {% for status, items in board.columns.items() %}
+  <section class="board-column" aria-label="{{ status }}">
+    <h3>{{ badge(status) }} <span class="small">{{ items|length }}</span></h3>
+    {% for r in items %}
+    <a class="board-card" href="{{ url_for('plans.requirement_detail', requirement_id=r.id) }}">{{ r.code }} · {{ r.title }}</a>
+    {% else %}<p class="empty small">None</p>{% endfor %}
+  </section>
+  {% endfor %}
+</div>
+
 <h2>Assigned requirements</h2>
 
 {% if sprint.requirements %}
