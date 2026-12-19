@@ -25,21 +25,19 @@
 </form>
 {% endif %}
 
-<h2>Progress</h2>
-{% if board.total %}
-<p id="sprint-progress"><strong>{{ board.verified }} of {{ board.total }}</strong> requirements verified ({{ board.percent }}%)</p>
+<h2>Sprint Progress</h2>
+<p id="sprint-progress"><strong>{{ board.verified }} of {{ board.total }}</strong> requirements verified ({{ board.percent }}%)
+  {% for status, items in board.columns.items() %} · <span>{{ status }}: {{ items|length }}</span>{% endfor %}</p>
 <div class="bar" role="img" aria-label="Sprint progress {{ board.percent }}%"><div class="bar-fill" style="width: {{ board.percent }}%"></div></div>
-<ul class="legend">{% for status, items in board.columns.items() %}<li>{{ badge(status) }} {{ items|length }}</li>{% endfor %}</ul>
-{% else %}<p class="empty">No requirements in this sprint yet.</p>{% endif %}
 
-<h2>Board</h2>
-<div class="board">
+<h2>Sprint Board</h2>
+<div id="sprint-board" class="sprint-board">
   {% for status, items in board.columns.items() %}
-  <section class="board-column" aria-label="{{ status }}">
+  <section class="sprint-board-column" aria-label="{{ status }}" data-status="{{ status }}">
     <h3>{{ badge(status) }} <span class="small">{{ items|length }}</span></h3>
     {% for r in items %}
-    <a class="board-card" href="{{ url_for('plans.requirement_detail', requirement_id=r.id) }}">{{ r.code }} · {{ r.title }}</a>
-    {% else %}<p class="empty small">None</p>{% endfor %}
+    <a class="sprint-board-card" data-requirement-id="{{ r.id }}" href="{{ url_for('plans.requirement_detail', requirement_id=r.id) }}"><strong>{{ r.code }}</strong> {{ r.title }}</a>
+    {% else %}<p class="sprint-board-empty">No requirements</p>{% endfor %}
   </section>
   {% endfor %}
 </div>
