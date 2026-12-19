@@ -357,6 +357,7 @@ def test_sprint_board_not_covered(
     assert response.status_code == 200
     assert b"Not Covered" in response.data
     assert b"status-not-covered" in response.data
+    _assert_single_sprint_card(response, requirement_id, "Not Covered")
 
 
 def test_sprint_board_not_run(
@@ -474,6 +475,7 @@ def test_sprint_board_failed(
     assert response.status_code == 200
     assert b"Failed" in response.data
     assert b"status-failed" in response.data
+    _assert_single_sprint_card(response, requirement_id, "Failed")
 
 
 def test_sprint_board_blocked(
@@ -515,6 +517,7 @@ def test_sprint_board_blocked(
     assert response.status_code == 200
     assert b"Blocked" in response.data
     assert b"status-blocked" in response.data
+    _assert_single_sprint_card(response, requirement_id, "Blocked")
 
 
 def test_sprint_board_in_progress(
@@ -559,6 +562,7 @@ def test_sprint_board_in_progress(
     assert response.status_code == 200
     assert b"In Progress" in response.data
     assert b"status-in-progress" in response.data
+    _assert_single_sprint_card(response, requirement_id, "In Progress")
 
 
 def test_sprint_invalid_date_format(app, client, make_project):
@@ -580,3 +584,139 @@ def test_sprint_invalid_date_format(app, client, make_project):
         assert db.session.query(Sprint).filter_by(
             project_id=project_id
         ).count() == 0
+
+
+def test_sprint_progress_and_board_empty(app, client, make_project):
+    project_id = make_project()
+
+    with app.app_context():
+        sprint = Sprint(
+            project_id=project_id,
+            name="Empty Sprint",
+            start_date=date(2026, 12, 13),
+            end_date=date(2026, 12, 27),
+        )
+        db.session.add(sprint)
+        db.session.commit()
+        sprint_id = sprint.id
+
+    response = client.get(f"/sprints/{sprint_id}")
+
+    assert response.status_code == 200
+
+    html = response.get_data(as_text=True)
+
+    progress = html.split('id="sprint-progress">', 1)[1]
+    progress = progress.split("</p>", 1)[0]
+
+    board = html.split('id="sprint-board"', 1)[1]
+    board = board.split("</div>", 1)[0]
+
+    statuses = (
+        "Not Covered",
+        "Not Run",
+        "In Progress",
+        "Passed",
+        "Failed",
+        "Blocked",
+    )
+
+    for status in statuses:
+        assert f"<span>{status}: 0</span>" in progress
+        assert f'data-status="{status}"' in board
+
+    assert board.count('class="sprint-board-column"') == 6
+    assert board.count("No requirements") == 6
+    assert 'class="sprint-board-card"' not in board
+
+
+def test_sprint_progress_and_board_status_update(
+    app, client, make_project, make_epic,
+    make_requirement, make_test_case
+):
+    project_id = make_project()
+    epic_id = make_epic(project_id)
+    requirement_id = make_requirement(epic_id)
+    test_id = make_test_case(project_id)
+
+    with app.app_context():
+        sprint = Sprint(
+            project_id=project_id,
+            name="Progress Sprint",
+            start_date=date(2026, 12, 13),
+            end_date=date(2026, 12, 27),
+        )
+        requirement = db.session.get(
+            Requirement, requirement_id
+        )
+        sprint.requirements.append(requirement)
+        db.session.add(sprint)
+        db.session.commit()
+        sprint_id = sprint.id
+
+    response = client.post(
+        f"/tests/{test_id}/links",
+        data={"requirement_id": requirement_id},
+    )
+    assert response.status_code == 302
+
+    response = client.get(f"/sprints/{sprint_id}")
+    assert response.status_code == 200
+
+    html = response.get_data(as_text=True)
+    progress = html.split('id="sprint-progress">', 1)[1]
+    progress = progress.split("</p>", 1)[0]
+
+    assert "<span>Not Run: 1</span>" in progress
+    assert "<span>Passed: 0</span>" in progress
+
+    column = html.split('data-status="Not Run">', 1)[1]
+    column = column.split("</section>", 1)[0]
+
+    assert f'data-requirement-id="{requirement_id}"' in column
+
+    response = client.post(
+        f"/tests/{test_id}/run",
+        data={"result": "Passed"},
+    )
+    assert response.status_code == 302
+
+    response = client.get(f"/sprints/{sprint_id}")
+    assert response.status_code == 200
+
+    html = response.get_data(as_text=True)
+    progress = html.split('id="sprint-progress">', 1)[1]
+    progress = progress.split("</p>", 1)[0]
+
+    assert "<span>Not Run: 0</span>" in progress
+    assert "<span>Passed: 1</span>" in progress
+
+    passed_column = html.split('data-status="Passed">', 1)[1]
+    passed_column = passed_column.split("</section>", 1)[0]
+
+    not_run_column = html.split('data-status="Not Run">', 1)[1]
+    not_run_column = not_run_column.split("</section>", 1)[0]
+
+    assert f'data-requirement-id="{requirement_id}"' in passed_column
+    assert f'data-requirement-id="{requirement_id}"' not in not_run_column
+
+
+def _assert_single_sprint_card(response, requirement_id, expected_status):
+    html = response.get_data(as_text=True)
+    progress = html.split('id="sprint-progress"', 1)[1].split("</p>", 1)[0]
+    board = html.split('id="sprint-board"', 1)[1]
+    card = f'data-requirement-id="{requirement_id}"'
+    statuses = (
+        "Not Covered", "Not Run", "In Progress",
+        "Passed", "Failed", "Blocked",
+    )
+
+    assert expected_status in statuses
+    for status in statuses:
+        count = 1 if status == expected_status else 0
+        assert f"<span>{status}: {count}</span>" in progress
+
+        marker = f'data-status="{status}"'
+        assert marker in board
+        column = board.split(marker, 1)[1].split("</section>", 1)[0]
+        assert column.count(card) == count, status

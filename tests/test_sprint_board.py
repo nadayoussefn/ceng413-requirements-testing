@@ -21,7 +21,7 @@ def _column(page, status):
 def test_empty_sprint_shows_empty_board(client, app, make_project):
     sprint_id = _sprint(client, app, make_project())
     page = client.get(f"/sprints/{sprint_id}").get_data(as_text=True)
-    assert "No requirements in this sprint yet." in page
+    assert "<strong>0 of 0</strong> requirements verified (0%)" in page
     for status in BOARD_COLUMNS:
         assert f'aria-label="{status}"' in page
     with app.app_context():
