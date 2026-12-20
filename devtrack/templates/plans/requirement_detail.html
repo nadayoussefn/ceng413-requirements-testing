@@ -8,7 +8,8 @@
 <p>{{ requirement.description }}</p>
 <h2>Acceptance criteria</h2>
 <ul>{% for line in requirement.acceptance_criteria.splitlines() if line.strip() %}<li>{{ line }}</li>{% endfor %}</ul>
-{% if not project.archived %}<p><a href="{{ url_for('plans.requirement_edit', requirement_id=requirement.id) }}">Edit requirement</a></p>{% endif %}
+{% if not project.archived %}<p><a href="{{ url_for('plans.requirement_edit', requirement_id=requirement.id) }}">Edit requirement</a>
+  {% if g.project_role in ('PM', 'BA') %} · <a class="delete-link" href="{{ url_for('plans.requirement_delete', requirement_id=requirement.id) }}">Delete requirement</a>{% endif %}</p>{% endif %}
 
 {% from "testing/_status.html" import badge %}
 <h2>Linked tests {{ badge(requirement.test_status) }}</h2>

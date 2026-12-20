@@ -12,6 +12,7 @@ The storage is only reachable inside the cluster; browsers never talk to it dire
 """
 import hashlib
 import hmac
+import logging
 import os
 import urllib.error
 import urllib.request
@@ -22,6 +23,7 @@ REGION = "us-east-1"
 TIMEOUT_SECONDS = 10
 _REQUIRED = ("ENDPOINT", "PORT", "ACCESS_KEY", "SECRET_KEY", "BUCKET")
 _bucket_ready = False
+log = logging.getLogger(__name__)
 
 
 class StorageError(Exception):
@@ -124,3 +126,24 @@ def get_object(key):
     if status != 200:
         raise StorageError(f"Download failed (HTTP {status}).")
     return body
+
+
+def delete_objects(keys):
+    """Best effort: remove files from RustFS after their rows were deleted.
+
+    A failure is only logged (the data is already gone, a left-over file harms nothing).
+    Returns how many files are gone (404 counts: the file is not there anymore)."""
+    if not keys or not configured():
+        return 0
+    removed = 0
+    for key in keys:
+        try:
+            status, _ = _send(signed_request("DELETE", f"{_bucket_path()}/{key}"))
+        except StorageError as error:
+            log.warning("Could not delete %s: %s", key, error)
+            continue
+        if status in (200, 204, 404):
+            removed += 1
+        else:
+            log.warning("Could not delete %s (HTTP %s)", key, status)
+    return removed

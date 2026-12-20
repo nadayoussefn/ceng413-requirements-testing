@@ -1,8 +1,22 @@
-"""Member 1 (Plans): projects, epics and requirements. FR-01 to FR-08."""
+"""Member 1 (Plans): projects, epics and requirements. FR-01 to FR-08.
+
+Delete (projects, epics, requirements) always shows a confirmation page first (GET) that
+lists what will be removed and what stays; only the POST from that page deletes.
+Archive stays the safe choice for a project, because it can be undone."""
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
+from . import storage
 from .db import db
-from .models import PRIORITIES, Epic, Project, ProjectMember, Requirement
+from .models import (
+    PRIORITIES,
+    Epic,
+    Project,
+    ProjectMember,
+    Requirement,
+    Sprint,
+    TestCase,
+    evidence_keys,
+)
 
 bp = Blueprint("plans", __name__)
 
@@ -121,6 +135,40 @@ def project_restore(project_id):
     return redirect(url_for("plans.project_detail", project_id=project.id))
 
 
+def _confirm(kind, name, removed, kept, cancel_url):
+    """The page that asks "Delete for good?" before anything is removed."""
+    return render_template("plans/confirm_delete.html", kind=kind, name=name, removed=removed,
+                           kept=kept, cancel_url=cancel_url)
+
+
+def _count(number, word):
+    return f"{number} {word}{'' if number == 1 else 's'}"
+
+
+@bp.route("/projects/<int:project_id>/delete", methods=["GET", "POST"])
+def project_delete(project_id):
+    """Deletes a project for good, with everything in it (also when it is archived)."""
+    project = _get_or_404(Project, project_id)
+    tests = db.session.query(TestCase).filter_by(project_id=project.id).all()
+    sprints = db.session.query(Sprint).filter_by(project_id=project.id).all()
+    if request.method == "GET":
+        requirements = sum(len(e.requirements) for e in project.epics)
+        removed = [_count(len(project.epics), "epic"), _count(requirements, "requirement"),
+                   _count(len(tests), "test case") + " with their steps, runs and evidence files",
+                   _count(len(sprints), "sprint"), "the member list of this project"]
+        return _confirm("project", project.name, removed,
+                        ["The user accounts (they only lose access to this project)"],
+                        url_for("plans.project_detail", project_id=project.id))
+    name, files = project.name, evidence_keys(tests)
+    for item in tests + sprints:
+        db.session.delete(item)
+    db.session.delete(project)
+    db.session.commit()
+    storage.delete_objects(files)
+    flash(f"Project \"{name}\" deleted.")
+    return redirect(url_for("plans.project_list"))
+
+
 # ---------- FR-04: epics with priority ----------
 
 @bp.route("/projects/<int:project_id>/epics", methods=["POST"])
@@ -159,6 +207,27 @@ def epic_edit(epic_id):
     form = {"title": epic.title, "description": epic.description, "priority": epic.priority}
     return render_template("plans/epic_form.html", epic=epic, priorities=PRIORITIES, errors=[],
                            form=form)
+
+
+@bp.route("/epics/<int:epic_id>/delete", methods=["GET", "POST"])
+def epic_delete(epic_id):
+    """Deletes an epic and its requirements. Test cases stay; they only lose these links."""
+    epic = _get_or_404(Epic, epic_id)
+    project = epic.project
+    _not_archived(project)
+    if request.method == "GET":
+        codes = ", ".join(r.code for r in epic.requirements)
+        removed = [f"the epic \"{epic.title}\"",
+                   _count(len(epic.requirements), "requirement") + (f" ({codes})" if codes else "")]
+        kept = ["Test cases and their history (they are only unlinked)",
+                "Sprints (these requirements leave them)"]
+        return _confirm("epic", epic.title, removed, kept,
+                        url_for("plans.project_detail", project_id=project.id))
+    title = epic.title
+    db.session.delete(epic)
+    db.session.commit()
+    flash(f"Epic \"{title}\" deleted.")
+    return redirect(url_for("plans.project_detail", project_id=project.id))
 
 
 # ---------- FR-05..08: requirements ----------
@@ -216,6 +285,27 @@ def requirement_edit(requirement_id):
             "acceptance_criteria": requirement.acceptance_criteria}
     return render_template("plans/requirement_form.html", epic=requirement.epic,
                            requirement=requirement, errors=[], form=form)
+
+
+@bp.route("/requirements/<int:requirement_id>/delete", methods=["GET", "POST"])
+def requirement_delete(requirement_id):
+    """Deletes one requirement. Its test cases stay (unlinked); it leaves its sprints."""
+    requirement = _get_or_404(Requirement, requirement_id)
+    project = requirement.epic.project
+    _not_archived(project)
+    if request.method == "GET":
+        tests = ", ".join(t.code for t in requirement.test_cases) or "none"
+        sprints = ", ".join(s.name for s in requirement.sprints) or "none"
+        return _confirm("requirement", f"{requirement.code} {requirement.title}",
+                        [f"{requirement.code} with its acceptance criteria"],
+                        [f"Linked test cases, only unlinked: {tests}",
+                         f"Sprints, the requirement just leaves them: {sprints}"],
+                        url_for("plans.requirement_detail", requirement_id=requirement.id))
+    code = requirement.code
+    db.session.delete(requirement)
+    db.session.commit()
+    flash(f"{code} deleted.")
+    return redirect(url_for("plans.project_detail", project_id=project.id))
 
 
 @bp.route("/projects/<int:project_id>/requirements")

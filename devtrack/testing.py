@@ -8,6 +8,7 @@ FR-19 requirement status from its tests      FR-20 execution history
 """
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
+from . import storage
 from .db import db
 from .models import (
     NOT_RUN,
@@ -19,6 +20,7 @@ from .models import (
     TestRun,
     TestRunStep,
     TestStep,
+    evidence_keys,
 )
 from .notify import notify_test_failed
 from .plans import _get_or_404, _not_archived, _text
@@ -142,8 +144,10 @@ def test_delete(test_id):
     project = _project_of(test)
     _not_archived(project)
     code = test.code
+    files = evidence_keys([test])
     db.session.delete(test)
     db.session.commit()
+    storage.delete_objects(files)
     flash(f"{code} deleted.")
     return redirect(url_for("testing.test_list", project_id=project.id))
 

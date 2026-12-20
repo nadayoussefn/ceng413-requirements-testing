@@ -25,7 +25,7 @@ requirement_test_case = db.Table(
 
 
 class Project(db.Model):
-    """FR-01..03: a project. Archived projects are hidden, never deleted."""
+    """FR-01..03: a project. Archive hides it (and can be undone); delete removes it for good."""
 
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(120), nullable=False)
@@ -103,6 +103,11 @@ def requirement_status(test_cases):
     if "Passed" in statuses:
         return "In Progress"
     return NOT_RUN
+
+
+def evidence_keys(test_cases):
+    """RustFS keys of every evidence file on the runs of these tests (to remove after a delete)."""
+    return [a.object_key for t in test_cases for run in t.runs for a in run.attachments]
 
 
 class TestCase(db.Model):
@@ -279,7 +284,8 @@ class Attachment(db.Model):
     uploaded_by = db.Column(db.String(40), default="")
     created_at = db.Column(db.DateTime(timezone=True), default=_now)
 
-    run = db.relationship("TestRun", backref=db.backref("attachments", order_by="Attachment.id"))
+    run = db.relationship("TestRun", backref=db.backref("attachments", order_by="Attachment.id",
+                                                       cascade="all, delete-orphan"))
 
     @property
     def size_text(self):
