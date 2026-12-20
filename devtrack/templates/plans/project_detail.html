@@ -15,6 +15,7 @@
     <form class="inline" method="post" action="{{ url_for('plans.project_restore', project_id=project.id) }}">
       <button type="submit">Restore</button></form>
     {% endif %}
+    {% if g.project_role == 'PM' %}<a class="button danger" href="{{ url_for('plans.project_delete', project_id=project.id) }}">Delete</a>{% endif %}
   </div>
 </section>
 
@@ -34,7 +35,8 @@
   <div class="epic-head">
     <span class="prio prio-{{ epic.priority|lower }}">{{ epic.priority }}</span>
     <h3>{{ epic.title }}</h3>
-    {% if not project.archived %}<a class="small edit-link" href="{{ url_for('plans.epic_edit', epic_id=epic.id) }}">edit</a>{% endif %}
+    {% if not project.archived %}<a class="small edit-link" href="{{ url_for('plans.epic_edit', epic_id=epic.id) }}">edit</a>
+    {% if g.project_role == 'PM' %}<a class="small delete-link" href="{{ url_for('plans.epic_delete', epic_id=epic.id) }}">delete</a>{% endif %}{% endif %}
   </div>
   {% if epic.description %}<p class="epic-desc">{{ epic.description }}</p>{% endif %}
   <ul class="req-list">{% for r in epic.requirements %}

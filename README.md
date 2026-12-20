@@ -30,6 +30,7 @@ adds it to a project on the **Members** page.
 ### Project and Requirements Management
 
 - Create, view, edit, and archive projects.
+- Delete projects, epics, and requirements after a confirmation page that lists what is removed and what stays (PM deletes projects and epics; PM or BA deletes requirements). Linked test cases keep their history; deleting a project also removes its evidence files.
 - Create and manage epics.
 - Define requirements and acceptance criteria.
 - Organize requirements within projects and epics.
@@ -218,8 +219,8 @@ All six sprint board requirement test statuses were verified through automated t
 
 Manual browser testing was also performed using simulated test execution scenarios to verify status updates and integration between requirements, test cases, and sprints.
 
-Latest full run (December 16, 2026, `main` with all features): **132 tests passed, 0 failed,
-100% statement coverage (1119 of 1119 statements)**, Ruff, Bandit, detect-secrets and pip-audit
+Latest full run (December 20, 2026, with the delete feature): **152 tests passed, 0 failed,
+100% statement coverage (1191 of 1191 statements)**, Ruff, Bandit, detect-secrets and pip-audit
 all passed.
 
 Although 100% statement coverage was achieved, this does not guarantee that the application is completely free of defects.

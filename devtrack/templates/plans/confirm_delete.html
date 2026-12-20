@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ kind }}{% endblock %}
+{% block content %}
+<section class="card confirm-card">
+  <h1>Delete this {{ kind }}?</h1>
+  <p class="page-lead"><strong>{{ name }}</strong></p>
+  <h2>This will be deleted for good</h2>
+  <ul>{% for line in removed %}<li>{{ line }}</li>{% endfor %}</ul>
+  <h2>This stays</h2>
+  <ul>{% for line in kept %}<li>{{ line }}</li>{% endfor %}</ul>
+  <p><strong>This cannot be undone.</strong>{% if kind == 'project' %} To hide a project and keep its data, use Archive instead.{% endif %}</p>
+  <form method="post" class="confirm-actions">
+    <button type="submit" class="danger">Delete for good</button>
+    <a href="{{ cancel_url }}">Cancel</a>
+  </form>
+</section>
+{% endblock %}

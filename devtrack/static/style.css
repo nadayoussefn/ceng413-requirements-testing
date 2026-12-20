@@ -93,7 +93,12 @@ button.secondary:hover, .button.secondary:hover { background: #f0f3f7; color: va
 .status { font-size: .75rem; font-weight: 600; padding: .1rem .45rem; border-radius: 4px; color: #fff; background: #6b7280; vertical-align: middle; }
 .status-passed { background: #067647; } .status-failed { background: #b42318; } .status-blocked { background: #b54708; }
 .status-in-progress { background: #1f5fa8; } .status-not-run, .status-not-covered { background: #6b7280; }
-button.danger { background: #b42318; }
+button.danger, .button.danger { background: #b42318; border-color: #b42318; color: #fff; }
+button.danger:hover, .button.danger:hover { background: #8f1c13; border-color: #8f1c13; color: #fff; }
+a.delete-link { color: #b42318; }
+.confirm-card { border-left: 4px solid #b42318; max-width: 720px; }
+.confirm-card h2 { font-size: 1rem; margin: 16px 0 6px; }
+.confirm-card .confirm-actions { display: flex; gap: 12px; align-items: center; margin-top: 20px; }
 td.actions { white-space: nowrap; } td.actions button { padding: .2rem .5rem; }
 /* Member 1: dashboard tiles and charts (plain CSS bars) */
 .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .8rem; margin: 1rem 0; }

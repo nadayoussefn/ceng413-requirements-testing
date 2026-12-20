@@ -34,8 +34,8 @@ PM, PM_BA, PM_QA = {"PM"}, {"PM", "BA"}, {"PM", "QA"}
 RULES = {
     # Member 1: project and epics (PM), requirements (PM, BA)
     "plans.project_edit": PM, "plans.project_archive": PM, "plans.project_restore": PM,
-    "plans.epic_new": PM, "plans.epic_edit": PM,
-    "plans.requirement_new": PM_BA, "plans.requirement_edit": PM_BA,
+    "plans.project_delete": PM, "plans.epic_new": PM, "plans.epic_edit": PM, "plans.epic_delete": PM,
+    "plans.requirement_new": PM_BA, "plans.requirement_edit": PM_BA, "plans.requirement_delete": PM_BA,
     # Member 2: test cases, steps, links, copies and runs (PM, QA)
     "testing.test_new": PM_QA, "testing.test_edit": PM_QA, "testing.test_delete": PM_QA,
     "testing.link_add": PM_QA, "testing.link_remove": PM_QA, "testing.step_add": PM_QA,
