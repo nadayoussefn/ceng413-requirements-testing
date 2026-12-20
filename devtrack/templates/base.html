@@ -7,12 +7,16 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-  <header><a class="brand" href="{{ url_for('plans.project_list') }}">DevTrack</a>
-    <nav>{% if g.user %}<a href="{{ url_for('plans.project_list') }}">Projects</a>
-      <span class="who">{{ g.user.username }}{% if g.project_role %} · {{ g.project_role }}{% endif %}</span>
-      <form class="inline" method="post" action="{{ url_for('auth.logout') }}"><button type="submit" class="secondary">Log out</button></form>
-      {% else %}<a href="{{ url_for('auth.login') }}">Log in</a> <a href="{{ url_for('auth.register') }}">Sign up</a>{% endif %}</nav></header>
-  <main>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="{{ url_for('plans.project_list') }}">DevTrack</a>
+      <nav class="site-nav" aria-label="Main">{% if g.user %}<a class="nav-link" href="{{ url_for('plans.project_list') }}">Projects</a>
+        <span class="who">{{ g.user.username }}{% if g.project_role %} · {{ g.project_role }}{% endif %}</span>
+        <form class="inline" method="post" action="{{ url_for('auth.logout') }}"><button type="submit" class="secondary nav-button">Log out</button></form>
+        {% else %}<a class="nav-link" href="{{ url_for('auth.login') }}">Log in</a> <a class="nav-link" href="{{ url_for('auth.register') }}">Sign up</a>{% endif %}</nav>
+    </div>
+  </header>
+  <main class="container">
     {% for message in get_flashed_messages() %}<p class="flash">{{ message }}</p>{% endfor %}
     {% if errors %}<ul class="errors">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
     {% block content %}{% endblock %}

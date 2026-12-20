@@ -1,38 +1,53 @@
 {% extends "base.html" %}
 {% block title %}{{ project.name }}{% endblock %}
 {% block content %}
-<h1>{{ project.name }} {% if project.archived %}<span class="tag">Archived</span>{% endif %}</h1>
-<p>{{ project.description }}</p>
-<p>
-  <a href="{{ url_for('plans.requirement_list', project_id=project.id) }}">All requirements</a>
-  · <a href="{{ url_for('testing.test_list', project_id=project.id) }}">Test cases</a>
-  · <a href="{{ url_for('sprints.sprint_list', project_id=project.id) }}">Sprints</a>
-  · <a href="{{ url_for('dashboard.project_dashboard', project_id=project.id) }}">Dashboard</a>
-  · <a href="{{ url_for('access.member_list', project_id=project.id) }}">Members</a>
-  {% if not project.archived %}
-  · <a href="{{ url_for('plans.project_edit', project_id=project.id) }}">Edit project</a>
-  <form class="inline" method="post" action="{{ url_for('plans.project_archive', project_id=project.id) }}">
-    <button type="submit" class="secondary">Archive</button></form>
-  {% else %}
-  <form class="inline" method="post" action="{{ url_for('plans.project_restore', project_id=project.id) }}">
-    <button type="submit">Restore</button></form>
-  {% endif %}
-</p>
-
-<h2>Epics</h2>
-{% for epic in project.epics %}
-<section class="card">
-  <h3><span class="prio prio-{{ epic.priority|lower }}">{{ epic.priority }}</span> {{ epic.title }}
-    {% if not project.archived %}<a class="small" href="{{ url_for('plans.epic_edit', epic_id=epic.id) }}">edit</a>{% endif %}</h3>
-  <p>{{ epic.description }}</p>
-  <ul>{% for r in epic.requirements %}
-    <li><a href="{{ url_for('plans.requirement_detail', requirement_id=r.id) }}">{{ r.code }}</a> {{ r.title }}</li>
-  {% else %}<li class="empty">No requirements yet.</li>{% endfor %}</ul>
-  {% if not project.archived %}<a href="{{ url_for('plans.requirement_new', epic_id=epic.id) }}">+ Add requirement</a>{% endif %}
+<section class="page-header">
+  <div class="page-header-text">
+    <h1>{{ project.name }} {% if project.archived %}<span class="tag">Archived</span>{% endif %}</h1>
+    {% if project.description %}<p class="page-lead">{{ project.description }}</p>{% endif %}
+  </div>
+  <div class="page-actions">
+    {% if not project.archived %}
+    <a class="button secondary" href="{{ url_for('plans.project_edit', project_id=project.id) }}">Edit project</a>
+    <form class="inline" method="post" action="{{ url_for('plans.project_archive', project_id=project.id) }}">
+      <button type="submit" class="secondary">Archive</button></form>
+    {% else %}
+    <form class="inline" method="post" action="{{ url_for('plans.project_restore', project_id=project.id) }}">
+      <button type="submit">Restore</button></form>
+    {% endif %}
+  </div>
 </section>
-{% else %}<p class="empty">No epics yet.</p>{% endfor %}
+
+<nav class="project-nav" aria-label="Project sections">
+  <a href="{{ url_for('plans.requirement_list', project_id=project.id) }}">All requirements</a>
+  <a href="{{ url_for('testing.test_list', project_id=project.id) }}">Test cases</a>
+  <a href="{{ url_for('sprints.sprint_list', project_id=project.id) }}">Sprints</a>
+  <a href="{{ url_for('dashboard.project_dashboard', project_id=project.id) }}">Dashboard</a>
+  <a href="{{ url_for('access.member_list', project_id=project.id) }}">Members</a>
+</nav>
+
+<h2 class="section-title">Epics <span class="count">{{ project.epics|length }}</span></h2>
+{% if project.epics %}
+<div class="epic-grid">
+{% for epic in project.epics %}
+<section class="card epic-card">
+  <div class="epic-head">
+    <span class="prio prio-{{ epic.priority|lower }}">{{ epic.priority }}</span>
+    <h3>{{ epic.title }}</h3>
+    {% if not project.archived %}<a class="small edit-link" href="{{ url_for('plans.epic_edit', epic_id=epic.id) }}">edit</a>{% endif %}
+  </div>
+  {% if epic.description %}<p class="epic-desc">{{ epic.description }}</p>{% endif %}
+  <ul class="req-list">{% for r in epic.requirements %}
+    <li><a class="req-code" href="{{ url_for('plans.requirement_detail', requirement_id=r.id) }}">{{ r.code }}</a> <span>{{ r.title }}</span></li>
+  {% else %}<li class="empty">No requirements yet.</li>{% endfor %}</ul>
+  {% if not project.archived %}<a class="button add-req" href="{{ url_for('plans.requirement_new', epic_id=epic.id) }}">+ Add requirement</a>{% endif %}
+</section>
+{% endfor %}
+</div>
+{% else %}<p class="empty">No epics yet.</p>{% endif %}
 
 {% if not project.archived %}
+<section class="card form-card">
 <h2>Add an epic</h2>
 <form method="post" action="{{ url_for('plans.epic_new', project_id=project.id) }}">
   <label>Title <input name="title" maxlength="200" required></label>
@@ -41,5 +56,6 @@
     <option {% if p == 'Medium' %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></label>
   <button type="submit">Add epic</button>
 </form>
+</section>
 {% endif %}
 {% endblock %}
